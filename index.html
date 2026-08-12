@@ -174,28 +174,29 @@
     letter-spacing:.05em;font-variant-numeric:tabular-nums;
   }
 
-  #swayToggle{
+  /* ---------- 开关（微风 / 帘线） ---------- */
+  #swayToggle,#threadToggle{
     cursor:pointer;display:inline-flex;align-items:center;gap:9px;
-    background:none;border:none;
+    background:none;border:none;align-self:flex-start;
     color:rgba(70,60,45,.55);
     font:400 11px/1 var(--font-main);letter-spacing:.22em;
     padding:2px;transition:color .25s;
   }
-  #swayToggle:hover{color:rgba(70,60,45,.85)}
-  #swayToggle .track{
+  #swayToggle:hover,#threadToggle:hover{color:rgba(70,60,45,.85)}
+  #swayToggle .track,#threadToggle .track{
     flex:none;width:30px;height:16px;border-radius:999px;position:relative;
     border:1px solid rgba(70,60,45,.4);
     transition:border-color .25s, background-color .25s;
   }
-  #swayToggle .track::after{
+  #swayToggle .track::after,#threadToggle .track::after{
     content:'';position:absolute;top:2px;left:2px;
     width:10px;height:10px;border-radius:50%;
     background:rgba(70,60,45,.45);
     transition:left .25s, background-color .25s;
   }
-  #swayToggle.on{color:rgba(179,53,44,.85)}
-  #swayToggle.on .track{border-color:rgba(179,53,44,.7);background:rgba(179,53,44,.12)}
-  #swayToggle.on .track::after{left:16px;background:var(--seal)}
+  #swayToggle.on,#threadToggle.on{color:rgba(179,53,44,.85)}
+  #swayToggle.on .track,#threadToggle.on .track{border-color:rgba(179,53,44,.7);background:rgba(179,53,44,.12)}
+  #swayToggle.on .track::after,#threadToggle.on .track::after{left:16px;background:var(--seal)}
 
   .hints{
     margin-top:auto;
@@ -297,7 +298,10 @@
   </section>
 
   <section class="d-sec">
-    <div class="d-label">动态</div>
+    <div class="d-label">显示与动态</div>
+    <button id="threadToggle" type="button" aria-pressed="true" aria-label="帘线显隐开关">
+      <span class="track"></span><span>帘线可见</span>
+    </button>
     <button id="swayToggle" type="button" aria-pressed="true" aria-label="微风轻摆开关">
       <span class="track"></span><span>微风轻摆</span>
     </button>
@@ -314,9 +318,7 @@ var M = Matter,
     Engine = M.Engine, Bodies = M.Bodies, Body = M.Body,
     Composite = M.Composite, Constraint = M.Constraint;
 
-/* ---------- 字体库 ----------
-   系统字体（华文中宋/方正/楷体/仿宋等）优先，
-   设备缺失时按字体栈回退到云端古风字体，保证任何设备切换均可见。 */
+/* ---------- 字体库 ---------- */
 var FS = 'https://cdn.jsdelivr.net/npm/@fontsource/';
 var FONT_LIST = [
   { id:'zhongsong', label:'华文中宋', weight:600,
@@ -372,6 +374,7 @@ var canvas = document.getElementById('stage'),
     counter = document.getElementById('counter'),
     clearBtn = document.getElementById('clearBtn'),
     swayToggle = document.getElementById('swayToggle'),
+    threadToggle = document.getElementById('threadToggle'),
     zoomInBtn = document.getElementById('zoomIn'),
     zoomOutBtn = document.getElementById('zoomOut'),
     zoomRange = document.getElementById('zoomRange'),
@@ -407,6 +410,7 @@ var ripples = [];
 var spriteCache = new Map();
 var swayOn = true;
 var swayLevel = 0;
+var showThreads = true;   /* 帘线显隐 */
 var zoomPct = 100;
 var gapPct = 100;
 var pavH = 0;
@@ -810,7 +814,8 @@ function draw(now){
     ctx.fillText('输入文字，垂落成帘', W / 2, H * 0.6);
   }
 
-  if (curtain.columns.length){
+  /* 帘线（可隐藏） */
+  if (showThreads && curtain.columns.length){
     ctx.strokeStyle = 'rgba(75,62,45,0.20)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -901,7 +906,7 @@ function frame(now){
   draw(now);
 }
 
-/* ---------- 输入 / 清空 / 微风 / 响应式 ---------- */
+/* ---------- 输入 / 清空 / 开关 / 响应式 ---------- */
 function syncClear(){
   clearBtn.classList.toggle('hide', input.value.length === 0);
 }
@@ -909,9 +914,17 @@ function syncSway(){
   swayToggle.classList.toggle('on', swayOn);
   swayToggle.setAttribute('aria-pressed', String(swayOn));
 }
+function syncThreads(){
+  threadToggle.classList.toggle('on', showThreads);
+  threadToggle.setAttribute('aria-pressed', String(showThreads));
+}
 swayToggle.addEventListener('click', function(){
   swayOn = !swayOn;
   syncSway();
+});
+threadToggle.addEventListener('click', function(){
+  showThreads = !showThreads;
+  syncThreads();
 });
 
 var debTimer = null;
@@ -957,6 +970,7 @@ measurePav();
 buildWalls();
 syncClear();
 syncSway();
+syncThreads();
 setZoom(100, false);
 setGap(100, false);
 applyFontStyle(currentFont);
