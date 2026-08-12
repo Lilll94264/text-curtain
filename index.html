@@ -25,6 +25,7 @@
     color:var(--ink);
     font-family:var(--font-main);
     -webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;
   }
   body::before{
     content:'';position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.55;
@@ -72,10 +73,11 @@
     display:flex;flex-direction:column;gap:16px;
     padding:20px 18px calc(16px + env(safe-area-inset-bottom));
     overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
   }
   body.drawer-open #drawer{transform:translateX(0)}
 
-  /* ---------- 侧拉把手：闲置 1.5 秒渐隐，触碰即现 ---------- */
+  /* ---------- 侧拉把手：闲置渐隐，触碰即现 ---------- */
   #drawerHandle{
     position:fixed;top:50%;left:0;transform:translateY(-50%);z-index:9;
     writing-mode:vertical-rl;cursor:pointer;
@@ -89,6 +91,7 @@
     transition:left .38s cubic-bezier(.22,.8,.3,1), color .2s, border-color .2s,
                opacity .6s ease, transform .6s ease;
     opacity:1;
+    touch-action:manipulation;
   }
   #drawerHandle:hover{color:rgba(179,53,44,.9);border-color:rgba(179,53,44,.6)}
   body.drawer-open #drawerHandle{left:var(--drawer-w)}
@@ -96,6 +99,10 @@
     opacity:0;
     pointer-events:none;
     transform:translateY(-50%) translateX(-12px);
+  }
+  /* 触屏设备加大把手热区 */
+  @media (pointer:coarse){
+    #drawerHandle{padding:22px 12px;font-size:13px;letter-spacing:.25em;border-radius:0 14px 14px 0}
   }
 
   .d-brand{
@@ -174,7 +181,7 @@
     letter-spacing:.05em;font-variant-numeric:tabular-nums;
   }
 
-  /* ---------- 开关（微风 / 帘线） ---------- */
+  /* ---------- 开关（帘线 / 微风） ---------- */
   #swayToggle,#threadToggle{
     cursor:pointer;display:inline-flex;align-items:center;gap:9px;
     background:none;border:none;align-self:flex-start;
@@ -410,7 +417,7 @@ var ripples = [];
 var spriteCache = new Map();
 var swayOn = true;
 var swayLevel = 0;
-var showThreads = true;   /* 帘线显隐 */
+var showThreads = true;
 var zoomPct = 100;
 var gapPct = 100;
 var pavH = 0;
@@ -421,6 +428,7 @@ pavImg.src = PAV_URL;
 
 function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
 function measurePav(){ pavH = pavWrap.getBoundingClientRect().height; }
+function handleHidden(){ return document.body.classList.contains('handle-hide'); }
 
 /* ---------- 抽屉 ---------- */
 function setDrawer(open){
@@ -433,7 +441,12 @@ drawerHandle.addEventListener('click', function(){
   setDrawer(!document.body.classList.contains('drawer-open'));
 });
 
-/* ---------- 把手闲置 1.5 秒自隐 / 触碰即现 ---------- */
+/* ---------- 把手闲置自隐 / 触碰即现（移动端优化） ----------
+   · hover 常显仅对鼠标生效（pointerenter/leave 且 pointerType=mouse），
+     避免触屏合成 mouseenter 后 handleHover 卡死、导致把手永不隐藏；
+   · 任何触摸 / 滑动 / 按键都会唤醒把手；
+   · 把手隐藏期间，第一次点按只唤醒，不触发画布交互；
+   · 抽屉打开时永不隐藏。 */
 var IDLE_MS = 1500,
     idleTimer = null,
     handleHover = false;
@@ -449,11 +462,22 @@ function wakeHandle(){
   clearTimeout(idleTimer);
   idleTimer = setTimeout(maybeHideHandle, IDLE_MS);
 }
-['pointerdown','pointermove','keydown','touchstart','wheel'].forEach(function(ev){
+['pointerdown','pointermove','keydown','touchstart','touchmove','wheel'].forEach(function(ev){
   document.addEventListener(ev, wakeHandle, { passive:true });
 });
-drawerHandle.addEventListener('mouseenter', function(){ handleHover = true; wakeHandle(); });
-drawerHandle.addEventListener('mouseleave', function(){ handleHover = false; wakeHandle(); });
+drawerHandle.addEventListener('pointerenter', function(e){
+  if (e.pointerType === 'mouse'){ handleHover = true; wakeHandle(); }
+});
+drawerHandle.addEventListener('pointerleave', function(e){
+  if (e.pointerType === 'mouse'){ handleHover = false; wakeHandle(); }
+});
+/* 触屏抬手后兜底：确保不残留 hover 状态，计时照常走完 */
+document.addEventListener('pointerup', function(e){
+  if (e.pointerType !== 'mouse') handleHover = false;
+}, { passive:true });
+document.addEventListener('pointercancel', function(){
+  handleHover = false;
+}, { passive:true });
 
 /* ---------- 网络字体子集加载完成后重烘字形贴图 ---------- */
 var rebakeTimer = null;
@@ -757,6 +781,14 @@ function blast(p){
 canvas.addEventListener('pointerdown', function(e){
   var p = getPoint(e);
   pointer.x = p.x; pointer.y = p.y; pointer.over = true;
+
+  /* 把手隐藏时：本次点按仅用于唤醒把手，不触发画布交互 */
+  if (handleHidden()){
+    wakeHandle();
+    pointer.down = false;
+    return;
+  }
+
   pointer.down = true; pointer.moved = false; pointer.downX = p.x; pointer.downY = p.y;
   var best = null, bd = Infinity;
   curtain.beads.forEach(function(b){
