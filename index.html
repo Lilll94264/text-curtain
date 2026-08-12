@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>文字珠帘 · 滕王阁序</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5.0.12/400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5.0.12/600.css" />
+<style>
+  :root{
+    --ink:#2b2620;
+    --ink-soft:rgba(70,60,45,.45);
+    --paper:#f2efe8;
+    --seal:#b3352c;
+    --drawer-w:min(320px, 86vw);
+    --font-main:'华文中宋','STZhongsong','Noto Serif SC','Songti SC',serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.5), rgba(255,255,255,0) 60%),
+      radial-gradient(140% 120% at 50% 45%, #f4f1ea 0%, #edeae1 65%, #e0dccf 100%);
+    background-color:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-main);
+    -webkit-user-select:none;user-select:none;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.55;
+    mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='linear' slope='0.055'/></feComponentTransfer></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+  body::after{
+    content:'';position:fixed;inset:0;z-index:3;pointer-events:none;
+    background:radial-gradient(130% 110% at 50% 45%, rgba(0,0,0,0) 62%, rgba(70,58,38,.10) 100%);
+  }
+  #stage{position:fixed;inset:0;z-index:2;cursor:none;touch-action:none}
+
+  /* ---------- 顶部宫廷殿宇 ---------- */
+  #pavWrap{
+    position:fixed;top:0;left:50%;transform:translateX(-50%);
+    z-index:2;pointer-events:none;
+    width:min(94vw, 980px);
+    aspect-ratio: 3 / 1;
+    -webkit-mask-image:linear-gradient(to bottom, #000 80%, transparent 99%);
+    mask-image:linear-gradient(to bottom, #000 80%, transparent 99%);
+    animation:pavIn 1.1s ease-out both;
+  }
+  @keyframes pavIn{
+    from{opacity:0;transform:translateX(-50%) translateY(-10px)}
+    to{opacity:1;transform:translateX(-50%) translateY(0)}
+  }
+  #pavSvg{position:absolute;left:0;bottom:0;width:100%;height:auto}
+  #pavImg{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;object-position:50% 46%;
+    opacity:0;transition:opacity .9s ease;
+  }
+  #pavImg.on{opacity:1}
+
+  /* ---------- 左侧抽屉 ---------- */
+  #drawer{
+    position:fixed;top:0;bottom:0;left:0;z-index:8;
+    width:var(--drawer-w);
+    background:rgba(250,248,242,.96);
+    border-right:1px solid rgba(70,60,45,.2);
+    box-shadow:10px 0 34px rgba(60,50,30,.16);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    transform:translateX(-104%);
+    transition:transform .38s cubic-bezier(.22,.8,.3,1);
+    display:flex;flex-direction:column;gap:16px;
+    padding:20px 18px calc(16px + env(safe-area-inset-bottom));
+    overflow-y:auto;overflow-x:hidden;
+  }
+  body.drawer-open #drawer{transform:translateX(0)}
+
+  /* ---------- 侧拉把手：闲置 1.5 秒渐隐，触碰即现 ---------- */
+  #drawerHandle{
+    position:fixed;top:50%;left:0;transform:translateY(-50%);z-index:9;
+    writing-mode:vertical-rl;cursor:pointer;
+    border:1px solid rgba(70,60,45,.3);border-left:none;
+    border-radius:0 10px 10px 0;
+    background:rgba(250,248,242,.92);
+    color:rgba(70,60,45,.75);
+    font:600 12px/1 var(--font-main);letter-spacing:.3em;
+    padding:14px 8px;
+    box-shadow:4px 0 14px rgba(60,50,30,.12);
+    transition:left .38s cubic-bezier(.22,.8,.3,1), color .2s, border-color .2s,
+               opacity .6s ease, transform .6s ease;
+    opacity:1;
+  }
+  #drawerHandle:hover{color:rgba(179,53,44,.9);border-color:rgba(179,53,44,.6)}
+  body.drawer-open #drawerHandle{left:var(--drawer-w)}
+  body.handle-hide #drawerHandle{
+    opacity:0;
+    pointer-events:none;
+    transform:translateY(-50%) translateX(-12px);
+  }
+
+  .d-brand{
+    display:flex;align-items:baseline;gap:10px;
+    padding-bottom:10px;border-bottom:1px solid rgba(70,60,45,.18);
+  }
+  .d-brand .zh{
+    font-size:15px;font-weight:700;letter-spacing:.3em;
+    background:linear-gradient(92deg,#8a4a3a 0%,#b3352c 60%,#8a4a3a 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .d-brand .en{font-size:9px;letter-spacing:.4em;color:rgba(70,60,45,.4)}
+  .d-sec{display:flex;flex-direction:column;gap:9px}
+  .d-label{
+    font-size:10px;letter-spacing:.3em;color:var(--ink-soft);
+    display:flex;align-items:center;gap:8px;
+  }
+  .d-label::after{content:'';flex:1;height:1px;background:rgba(70,60,45,.15)}
+  .d-input textarea{
+    width:100%;resize:none;overflow:hidden;max-height:140px;
+    border:1px solid rgba(70,60,45,.25);border-radius:8px;
+    background:rgba(255,255,255,.5);
+    padding:8px 10px;
+    font:400 14px/1.6 var(--font-main);
+    color:#3a352c;letter-spacing:.06em;
+    caret-color:var(--seal);outline:none;
+    transition:border-color .25s;
+    -webkit-user-select:text;user-select:text;
+  }
+  .d-input textarea:focus{border-color:rgba(179,53,44,.6)}
+  .d-input textarea::placeholder{color:rgba(70,60,45,.35)}
+  .d-row{display:flex;align-items:center;justify-content:space-between}
+  #clearBtn{
+    cursor:pointer;
+    border:1px solid rgba(70,60,45,.35);background:transparent;
+    color:rgba(70,60,45,.6);
+    font:400 11px/1 var(--font-main);letter-spacing:.18em;
+    padding:5px 10px 5px 12px;border-radius:3px;
+    transition:color .25s, border-color .25s, opacity .25s, transform .1s;
+  }
+  #clearBtn:hover{border-color:rgba(179,53,44,.7);color:rgba(179,53,44,.9)}
+  #clearBtn:active{transform:scale(.94)}
+  #clearBtn.hide{opacity:0;pointer-events:none}
+  #counter{font-size:11px;color:var(--ink-soft);letter-spacing:.06em;font-variant-numeric:tabular-nums}
+
+  .font-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+  .font-chip{
+    cursor:pointer;
+    border:1px solid rgba(70,60,45,.28);
+    background:rgba(255,255,255,.4);
+    color:rgba(70,60,45,.75);
+    font-size:13px;line-height:1;
+    padding:8px 4px;border-radius:8px;
+    letter-spacing:.06em;white-space:nowrap;text-align:center;
+    transition:border-color .2s, color .2s, background-color .2s;
+  }
+  .font-chip:hover{border-color:rgba(70,60,45,.55);color:rgba(70,60,45,.95)}
+  .font-chip.on{border-color:rgba(179,53,44,.75);color:rgba(179,53,44,.92);background:rgba(179,53,44,.08)}
+
+  .zoom-wrap{display:flex;align-items:center;gap:8px}
+  .ctrl-label{flex:none;width:32px;font-size:10px;color:var(--ink-soft);letter-spacing:.2em}
+  .zoom-btn{
+    cursor:pointer;width:22px;height:22px;border-radius:50%;flex:none;
+    border:1px solid rgba(70,60,45,.35);
+    background:rgba(255,255,255,.3);
+    color:rgba(70,60,45,.75);
+    font-size:13px;line-height:1;
+    display:grid;place-items:center;padding:0;
+    transition:border-color .2s, color .2s, transform .1s;
+  }
+  .zoom-btn:hover{border-color:rgba(179,53,44,.7);color:rgba(179,53,44,.9)}
+  .zoom-btn:active{transform:scale(.9)}
+  #zoomRange,#gapRange{flex:1;width:auto;accent-color:var(--seal);cursor:pointer}
+  #zoomVal,#gapVal{
+    flex:none;font-size:11px;color:var(--ink-soft);min-width:38px;text-align:right;
+    letter-spacing:.05em;font-variant-numeric:tabular-nums;
+  }
+
+  #swayToggle{
+    cursor:pointer;display:inline-flex;align-items:center;gap:9px;
+    background:none;border:none;
+    color:rgba(70,60,45,.55);
+    font:400 11px/1 var(--font-main);letter-spacing:.22em;
+    padding:2px;transition:color .25s;
+  }
+  #swayToggle:hover{color:rgba(70,60,45,.85)}
+  #swayToggle .track{
+    flex:none;width:30px;height:16px;border-radius:999px;position:relative;
+    border:1px solid rgba(70,60,45,.4);
+    transition:border-color .25s, background-color .25s;
+  }
+  #swayToggle .track::after{
+    content:'';position:absolute;top:2px;left:2px;
+    width:10px;height:10px;border-radius:50%;
+    background:rgba(70,60,45,.45);
+    transition:left .25s, background-color .25s;
+  }
+  #swayToggle.on{color:rgba(179,53,44,.85)}
+  #swayToggle.on .track{border-color:rgba(179,53,44,.7);background:rgba(179,53,44,.12)}
+  #swayToggle.on .track::after{left:16px;background:var(--seal)}
+
+  .hints{
+    margin-top:auto;
+    font-size:10px;color:rgba(70,60,45,.42);
+    letter-spacing:.18em;line-height:2;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<!-- 顶部殿宇：照片为主，内联 SVG 兜底 -->
+<div id="pavWrap" aria-hidden="true">
+  <svg id="pavSvg" viewBox="0 0 1000 262" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="176" width="112" height="64" fill="#8c4034"/>
+    <rect x="888" y="176" width="112" height="64" fill="#8c4034"/>
+    <path d="M 0 150 C 40 156, 80 164, 118 172 C 128 174, 136 172, 140 166 C 100 182, 50 186, 0 186 Z" fill="#46505c"/>
+    <path d="M 1000 150 C 960 156, 920 164, 882 172 C 872 174, 864 172, 860 166 C 900 182, 950 186, 1000 186 Z" fill="#46505c"/>
+    <path d="M 0 148 C 40 154, 80 162, 112 168 C 70 162, 30 158, 0 158 Z" fill="#faf8f3"/>
+    <path d="M 1000 148 C 960 154, 920 162, 888 168 C 930 162, 970 158, 1000 158 Z" fill="#faf8f3"/>
+    <rect x="210" y="240" width="580" height="12" fill="#d6d0c4"/>
+    <rect x="210" y="240" width="580" height="2" fill="#b7b0a2"/>
+    <rect x="440" y="252" width="120" height="4" fill="#cfc9bb"/>
+    <rect x="428" y="256" width="144" height="4" fill="#c4beaf"/>
+    <rect x="250" y="196" width="500" height="44" fill="#8c4034"/>
+    <g fill="#6d2f26">
+      <rect x="262" y="196" width="7" height="44"/><rect x="306" y="196" width="7" height="44"/>
+      <rect x="350" y="196" width="7" height="44"/><rect x="394" y="196" width="7" height="44"/>
+      <rect x="438" y="196" width="7" height="44"/><rect x="555" y="196" width="7" height="44"/>
+      <rect x="599" y="196" width="7" height="44"/><rect x="643" y="196" width="7" height="44"/>
+      <rect x="687" y="196" width="7" height="44"/><rect x="731" y="196" width="7" height="44"/>
+    </g>
+    <rect x="478" y="202" width="44" height="38" fill="#5a241c" stroke="#c9a06a" stroke-width="1" stroke-opacity=".6"/>
+    <g>
+      <rect x="320" y="206" width="80" height="26" fill="#a3543f"/>
+      <rect x="600" y="206" width="80" height="26" fill="#a3543f"/>
+      <path d="M336 206 V232 M352 206 V232 M368 206 V232 M384 206 V232 M616 206 V232 M632 206 V232 M648 206 V232 M664 206 V232 M320 219 H400 M600 219 H680" stroke="#6d2f26" stroke-width="1"/>
+    </g>
+    <path d="M 320 128 C 380 134, 620 134, 680 128 C 740 144, 830 164, 890 176 C 903 179, 914 176, 920 166 C 860 192, 700 202, 500 202 C 300 202, 140 192, 80 166 C 86 176, 97 179, 110 176 C 170 164, 260 144, 320 128 Z" fill="#46505c"/>
+    <path d="M 320 126 C 380 132, 620 132, 680 126 C 725 138, 780 152, 830 163 C 735 152, 620 146, 500 146 C 380 146, 265 152, 170 163 C 220 152, 275 138, 320 126 Z" fill="#faf8f3"/>
+    <rect x="330" y="92" width="340" height="42" fill="#8c4034"/>
+    <rect x="330" y="92" width="340" height="2" fill="#c9a06a" opacity=".8"/>
+    <g fill="#6d2f26">
+      <rect x="340" y="94" width="5" height="40"/><rect x="372" y="94" width="5" height="40"/>
+      <rect x="404" y="94" width="5" height="40"/><rect x="436" y="94" width="5" height="40"/>
+      <rect x="559" y="94" width="5" height="40"/><rect x="591" y="94" width="5" height="40"/>
+      <rect x="623" y="94" width="5" height="40"/><rect x="655" y="94" width="5" height="40"/>
+    </g>
+    <rect x="482" y="98" width="36" height="30" fill="#24404f" stroke="#c9a06a" stroke-width="2"/>
+    <text x="500" y="120" text-anchor="middle" font-size="19" fill="#e8d9b0" font-family="'华文中宋','STZhongsong','Noto Serif SC',serif">阁</text>
+    <path d="M 400 26 C 450 30, 550 30, 600 26 C 650 40, 720 62, 775 78 C 787 81, 797 78, 803 70 C 750 92, 640 100, 500 100 C 360 100, 250 92, 197 70 C 203 78, 213 81, 225 78 C 280 62, 350 40, 400 26 Z" fill="#46505c"/>
+    <path d="M 400 24 C 450 28, 550 28, 600 24 C 640 35, 690 50, 735 62 C 660 52, 575 47, 500 47 C 425 47, 340 52, 265 62 C 310 50, 360 35, 400 24 Z" fill="#faf8f3"/>
+    <path d="M 402 24 c -9 -2 -13 -10 -11 -19 c 7 4 11 6 15 6 l 0 13 z" fill="#c9a06a"/>
+    <path d="M 598 24 c 9 -2 13 -10 11 -19 c -7 4 -11 6 -15 6 l 0 13 z" fill="#c9a06a"/>
+    <circle cx="500" cy="22" r="3.5" fill="#c9a06a"/>
+  </svg>
+  <img id="pavImg" alt="" />
+</div>
+
+<!-- 左侧侧拉把手 -->
+<button id="drawerHandle" type="button" aria-controls="drawer" aria-expanded="false">控制</button>
+
+<!-- 左侧抽屉：全部控制项 -->
+<aside id="drawer" aria-label="控制面板">
+  <div class="d-brand"><span class="zh">✦ 文字珠帘</span><span class="en">TEXT BEAD CURTAIN</span></div>
+
+  <section class="d-sec">
+    <div class="d-label">文字</div>
+    <div class="d-input">
+      <textarea id="textInput" rows="1" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="输入文字，垂落成帘；回车另起一列…"></textarea>
+    </div>
+    <div class="d-row">
+      <button id="clearBtn" type="button" aria-label="清空">清空</button>
+      <span id="counter">0／0</span>
+    </div>
+  </section>
+
+  <section class="d-sec">
+    <div class="d-label">字体</div>
+    <div class="font-grid" id="fontGrid"></div>
+  </section>
+
+  <section class="d-sec">
+    <div class="d-label">布局</div>
+    <div class="zoom-wrap">
+      <span class="ctrl-label">字幅</span>
+      <button id="zoomOut" type="button" class="zoom-btn" aria-label="缩小">−</button>
+      <input id="zoomRange" type="range" min="60" max="200" step="5" value="100" aria-label="字幅缩放" />
+      <button id="zoomIn" type="button" class="zoom-btn" aria-label="放大">＋</button>
+      <span id="zoomVal">100%</span>
+    </div>
+    <div class="zoom-wrap">
+      <span class="ctrl-label">间距</span>
+      <button id="gapOut" type="button" class="zoom-btn" aria-label="收紧">−</button>
+      <input id="gapRange" type="range" min="70" max="180" step="5" value="100" aria-label="文字间距" />
+      <button id="gapIn" type="button" class="zoom-btn" aria-label="放宽">＋</button>
+      <span id="gapVal">100%</span>
+    </div>
+  </section>
+
+  <section class="d-sec">
+    <div class="d-label">动态</div>
+    <button id="swayToggle" type="button" aria-pressed="true" aria-label="微风轻摆开关">
+      <span class="track"></span><span>微风轻摆</span>
+    </button>
+  </section>
+
+  <p class="hints">回车换列 · 拖拽字符 · 拂过生波<br/>点击空白起涟漪 · Esc 收起抽屉<br/>控制把手闲置自隐 · 触碰即现</p>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+<script>
+(function(){
+'use strict';
+var M = Matter,
+    Engine = M.Engine, Bodies = M.Bodies, Body = M.Body,
+    Composite = M.Composite, Constraint = M.Constraint;
+
+/* ---------- 字体库 ----------
+   系统字体（华文中宋/方正/楷体/仿宋等）优先，
+   设备缺失时按字体栈回退到云端古风字体，保证任何设备切换均可见。 */
+var FS = 'https://cdn.jsdelivr.net/npm/@fontsource/';
+var FONT_LIST = [
+  { id:'zhongsong', label:'华文中宋', weight:600,
+    stack:'"华文中宋","STZhongsong","Noto Serif SC"', css:[] },
+  { id:'fzfang', label:'方正仿宋', weight:400,
+    stack:'"FZFangSong-Z02S","FZFangSong-Z02","方正仿宋简体","方正仿宋","FangSong","STFangsong","Fangsong SC","仿宋","ZCOOL XiaoWei"',
+    css:[FS+'zcool-xiaowei@5/400.css'] },
+  { id:'fzshu', label:'方正书宋', weight:400,
+    stack:'"FZShuSong-Z01S","FZShuSong","方正书宋简体","方正书宋","Songti SC","Noto Serif SC"',
+    css:[] },
+  { id:'fzkai', label:'方正楷体', weight:400,
+    stack:'"FZKai-Z03S","FZKai-Z03","方正楷体简体","方正楷体","KaiTi","STKaiti","Kaiti SC","Ma Shan Zheng"',
+    css:[FS+'ma-shan-zheng@5/400.css'] },
+  { id:'serif', label:'思源宋体', weight:400,
+    stack:'"Noto Serif SC"', css:[] },
+  { id:'sans', label:'思源黑体', weight:400,
+    stack:'"Noto Sans SC"', css:[FS+'noto-sans-sc@5/400.css'] },
+  { id:'kai', label:'楷体', weight:400,
+    stack:'"KaiTi","STKaiti","Kaiti SC","楷体","Ma Shan Zheng"', css:[FS+'ma-shan-zheng@5/400.css'] },
+  { id:'fang', label:'仿宋', weight:400,
+    stack:'"FangSong","STFangsong","Fangsong SC","仿宋","ZCOOL XiaoWei"', css:[FS+'zcool-xiaowei@5/400.css'] },
+  { id:'xiaowei', label:'站酷小薇', weight:400,
+    stack:'"ZCOOL XiaoWei"', css:[FS+'zcool-xiaowei@5/400.css'] },
+  { id:'mashan', label:'马善政楷', weight:400,
+    stack:'"Ma Shan Zheng"', css:[FS+'ma-shan-zheng@5/400.css'] },
+  { id:'longcang', label:'龙藏体', weight:400,
+    stack:'"Long Cang","Ma Shan Zheng"', css:[FS+'long-cang@5/400.css'] },
+  { id:'jianmao', label:'柳建毛草', weight:400,
+    stack:'"Liu Jian Mao Cao"', css:[FS+'liu-jian-mao-cao@5/400.css'] },
+  { id:'mangxing', label:'志忙行书', weight:400,
+    stack:'"Zhi Mang Xing"', css:[FS+'zhi-mang-xing@5/400.css'] },
+  { id:'kuaile', label:'站酷快乐', weight:400,
+    stack:'"ZCOOL KuaiLe"', css:[FS+'zcool-kuaile@5/400.css'] }
+];
+var currentFont = FONT_LIST[0];
+var injectedCss = {};
+function fontCanvas(px){
+  return (currentFont.weight || 400) + ' ' + px + 'px ' + currentFont.stack + ',"Noto Serif SC",serif';
+}
+function injectCss(url){
+  if (injectedCss[url]) return;
+  injectedCss[url] = true;
+  var link = document.createElement('link');
+  link.rel = 'stylesheet'; link.href = url;
+  document.head.appendChild(link);
+}
+
+var PAV_URL = 'https://image.qwenlm.ai/public_source/7160f685-87e2-4377-ab2a-635263a1754b/1b47780dc-b3ac-4989-b9f1-500a0e93b111.png';
+
+var canvas = document.getElementById('stage'),
+    ctx = canvas.getContext('2d'),
+    input = document.getElementById('textInput'),
+    counter = document.getElementById('counter'),
+    clearBtn = document.getElementById('clearBtn'),
+    swayToggle = document.getElementById('swayToggle'),
+    zoomInBtn = document.getElementById('zoomIn'),
+    zoomOutBtn = document.getElementById('zoomOut'),
+    zoomRange = document.getElementById('zoomRange'),
+    zoomVal = document.getElementById('zoomVal'),
+    gapInBtn = document.getElementById('gapIn'),
+    gapOutBtn = document.getElementById('gapOut'),
+    gapRange = document.getElementById('gapRange'),
+    gapVal = document.getElementById('gapVal'),
+    fontGrid = document.getElementById('fontGrid'),
+    drawer = document.getElementById('drawer'),
+    drawerHandle = document.getElementById('drawerHandle'),
+    pavWrap = document.getElementById('pavWrap'),
+    pavImg = document.getElementById('pavImg');
+
+var DEFAULT_TEXT = '《滕王阁序》唐·王勃\n豫章故郡，洪都新府。星分翼轸，地接衡庐。襟三江而带五湖，控蛮荆而引瓯越。物华天宝，龙光射牛斗之墟；人杰地灵，徐孺下陈蕃之榻。雄州雾列，俊采星驰。台隍枕夷夏之交，宾主尽东南之美。都督阎公之雅望，棨戟遥临；宇文新州之懿范，襜帷暂驻。十旬休假，胜友如云；千里逢迎，高朋满座。腾蛟起凤，孟学士之词宗；紫电青霜，王将军之武库。家君作宰，路出名区；童子何知，躬逢胜饯。\n时维九月，序属三秋。潦水尽而寒潭清，烟光凝而暮山紫。俨骖于上路，访风景于崇阿；临帝子之长洲，得天人之旧馆。层峦耸翠，上出重霄；飞阁流丹，下临无地。鹤汀凫渚，穷岛屿之萦回；桂殿兰宫，即冈峦之体势。\n披绣闼，俯雕甍，山原旷其盈视，川泽纡其骇瞩。闾阎扑地，钟鸣鼎食之家；舸舰弥津，青雀黄龙之舳。云销雨霁，彩彻区明。落霞与孤鹜齐飞，秋水共长天一色。渔舟唱晚，响穷彭蠡之滨；雁阵惊寒，声断衡阳之浦。\n遥襟甫畅，逸兴遄飞。爽籁发而清风生，纤歌凝而白云遏。睢园绿竹，气凌彭泽之樽；邺水朱华，光照临川之笔。四美具，二难并。穷睇眄于中天，极娱游于暇日。天高地迥，觉宇宙之无穷；兴尽悲来，识盈虚之有数。望长安于日下，目吴会于云间。地势极而南溟深，天柱高而北辰远。关山难越，谁悲失路之人？萍水相逢，尽是他乡之客。怀帝阍而不见，奉宣室以何年？\n嗟乎！时运不齐，命途多舛。冯唐易老，李广难封。屈贾谊于长沙，非无圣主；窜梁鸿于海曲，岂乏明时？所赖君子见机，达人知命。老当益壮，宁移白首之心？穷且益坚，不坠青云之志。酌贪泉而觉爽，处涸辙以犹欢。北海虽赊，扶摇可接；东隅已逝，桑榆非晚。孟尝高洁，空余报国之情；阮籍猖狂，岂效穷途之哭！\n勃，三尺微命，一介书生。无路请缨，等终军之弱冠；有怀投笔，慕宗悫之长风。舍簪笏于百龄，奉晨昏于万里。非谢家之宝树，接孟氏之芳邻。他日趋庭，叨陪鲤对；今兹捧袂，喜托龙门。杨意不逢，抚凌云而自惜；钟期既遇，奏流水以何惭？\n呜呼！胜地不常，盛筵难再；兰亭已矣，梓泽丘墟。临别赠言，幸承恩于伟饯；登高作赋，是所望于群公。敢竭鄙怀，恭疏短引；一言均赋，四韵俱成。请洒潘江，各倾陆海云尔：\n滕王高阁临江渚，佩玉鸣鸾罢歌舞。画栋朝飞南浦云，珠帘暮卷西山雨。闲云潭影日悠悠，物换星移几度秋。阁中帝子今何在？槛外长江空自流。';
+input.value = DEFAULT_TEXT;
+
+var W = innerWidth, H = innerHeight,
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+var engine = Engine.create();
+engine.gravity.y = 1;
+engine.positionIterations = 6;
+engine.velocityIterations = 4;
+var world = engine.world;
+var STEP = 1000 / 60, last = performance.now(), acc = 0, simT = 0;
+
+var walls = [];
+var curtain = { comp:null, beads:[], columns:[], fs:0, anchorY:0, lastBead:null };
+var grab = { bead:null, grabber:null, cons:null };
+var pointer = { x:-9999, y:-9999, over:false, down:false, moved:false, downX:0, downY:0 };
+var ripples = [];
+var spriteCache = new Map();
+var swayOn = true;
+var swayLevel = 0;
+var zoomPct = 100;
+var gapPct = 100;
+var pavH = 0;
+
+pavImg.onload = function(){ pavImg.classList.add('on'); };
+pavImg.onerror = function(){ pavImg.style.display = 'none'; };
+pavImg.src = PAV_URL;
+
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function measurePav(){ pavH = pavWrap.getBoundingClientRect().height; }
+
+/* ---------- 抽屉 ---------- */
+function setDrawer(open){
+  document.body.classList.toggle('drawer-open', open);
+  drawerHandle.textContent = open ? '收起' : '控制';
+  drawerHandle.setAttribute('aria-expanded', String(open));
+  if (open) wakeHandle();
+}
+drawerHandle.addEventListener('click', function(){
+  setDrawer(!document.body.classList.contains('drawer-open'));
+});
+
+/* ---------- 把手闲置 1.5 秒自隐 / 触碰即现 ---------- */
+var IDLE_MS = 1500,
+    idleTimer = null,
+    handleHover = false;
+function maybeHideHandle(){
+  if (document.body.classList.contains('drawer-open') || handleHover){
+    wakeHandle();
+    return;
+  }
+  document.body.classList.add('handle-hide');
+}
+function wakeHandle(){
+  document.body.classList.remove('handle-hide');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(maybeHideHandle, IDLE_MS);
+}
+['pointerdown','pointermove','keydown','touchstart','wheel'].forEach(function(ev){
+  document.addEventListener(ev, wakeHandle, { passive:true });
+});
+drawerHandle.addEventListener('mouseenter', function(){ handleHover = true; wakeHandle(); });
+drawerHandle.addEventListener('mouseleave', function(){ handleHover = false; wakeHandle(); });
+
+/* ---------- 网络字体子集加载完成后重烘字形贴图 ---------- */
+var rebakeTimer = null;
+function queueRebake(){
+  clearTimeout(rebakeTimer);
+  rebakeTimer = setTimeout(function(){ spriteCache.clear(); }, 120);
+}
+if (document.fonts && document.fonts.addEventListener){
+  document.fonts.addEventListener('loadingdone', queueRebake);
+  document.fonts.addEventListener('loadingerror', queueRebake);
+}
+
+/* ---------- 输入框自适应高度 ---------- */
+function autoGrow(){
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+}
+
+/* ---------- 字体选择 ---------- */
+function applyFontStyle(f){
+  var fam = f.stack + ',"Noto Serif SC",serif';
+  input.style.fontFamily = fam;
+  input.style.fontWeight = f.weight || 400;
+}
+function applyFont(f){
+  currentFont = f;
+  applyFontStyle(f);
+  var chips = fontGrid.children;
+  for (var i = 0; i < chips.length; i++)
+    chips[i].classList.toggle('on', chips[i].dataset.id === f.id);
+  (f.css || []).forEach(injectCss);
+  spriteCache.clear();
+  buildCurtain(input.value);
+  if (document.fonts && document.fonts.load){
+    document.fonts.load(fontCanvas(24), input.value || '珠帘').catch(function(){});
+  }
+}
+FONT_LIST.forEach(function(f){
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'font-chip' + (f === currentFont ? ' on' : '');
+  b.dataset.id = f.id;
+  b.textContent = f.label;
+  b.style.fontFamily = f.stack + ',"Noto Serif SC",serif';
+  b.style.fontWeight = f.weight || 400;
+  b.addEventListener('click', function(){ applyFont(f); });
+  fontGrid.appendChild(b);
+  (f.css || []).forEach(injectCss);
+});
+
+/* ---------- 字幅 / 间距 ---------- */
+var layoutTimer = null;
+function queueRebuild(){
+  clearTimeout(layoutTimer);
+  layoutTimer = setTimeout(function(){ buildCurtain(input.value); }, 140);
+}
+function setZoom(pct, rebuild){
+  zoomPct = clamp(Math.round(pct / 5) * 5, 60, 200);
+  zoomRange.value = zoomPct;
+  zoomVal.textContent = zoomPct + '%';
+  if (rebuild) queueRebuild();
+}
+function setGap(pct, rebuild){
+  gapPct = clamp(Math.round(pct / 5) * 5, 70, 180);
+  gapRange.value = gapPct;
+  gapVal.textContent = gapPct + '%';
+  if (rebuild) queueRebuild();
+}
+zoomInBtn.addEventListener('click', function(){ setZoom(zoomPct + 10, true); });
+zoomOutBtn.addEventListener('click', function(){ setZoom(zoomPct - 10, true); });
+zoomRange.addEventListener('input', function(){ setZoom(+zoomRange.value, true); });
+gapInBtn.addEventListener('click', function(){ setGap(gapPct + 10, true); });
+gapOutBtn.addEventListener('click', function(){ setGap(gapPct - 10, true); });
+gapRange.addEventListener('input', function(){ setGap(+gapRange.value, true); });
+
+/* ---------- 尺寸 / 场景 ---------- */
+function setupSize(){
+  W = innerWidth; H = innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  spriteCache.clear();
+}
+function buildWalls(){
+  walls.forEach(function(w){ Composite.remove(world, w); });
+  walls = [
+    Bodies.rectangle(W/2, H+90, W+600, 180, { isStatic:true, friction:0.08 }),
+    Bodies.rectangle(-90, H/2, 180, H*4, { isStatic:true }),
+    Bodies.rectangle(W+90, H/2, 180, H*4, { isStatic:true })
+  ];
+  Composite.add(world, walls);
+}
+
+/* ---------- 珠帘构建 ---------- */
+function releaseGrab(){
+  if (grab.cons) Composite.remove(world, grab.cons);
+  if (grab.grabber) Composite.remove(world, grab.grabber);
+  grab = { bead:null, grabber:null, cons:null };
+}
+
+function parseSegments(text){
+  var raw = Array.from(text), segments = [], cur = [];
+  raw.forEach(function(ch){
+    if (ch === '\n'){ segments.push(cur); cur = []; }
+    else if (ch.trim() !== '') cur.push(ch);
+  });
+  segments.push(cur);
+  while (segments.length && !segments[0].length) segments.shift();
+  while (segments.length && !segments[segments.length-1].length) segments.pop();
+  return segments;
+}
+function countCols(segs, perCol){
+  var n = 0;
+  segs.forEach(function(sg){
+    n += sg.length ? Math.ceil(sg.length / perCol) : 1;
+  });
+  return n;
+}
+
+function buildCurtain(text){
+  releaseGrab();
+  if (curtain.comp) Composite.remove(world, curtain.comp, true);
+  curtain = { comp:null, beads:[], columns:[], fs:0, anchorY:0, lastBead:null };
+
+  var segments = parseSegments(text);
+  var total = 0;
+  segments.forEach(function(sg){ total += sg.length; });
+  if (!total){ counter.textContent = '0／0'; return; }
+
+  var gapV = gapPct / 100,
+      edgePad = clamp(W * 0.06, 18, 70),
+      usableW = Math.max(90, W - edgePad * 2),
+      bottomPad = 36,
+      anchorY = pavH + 22,
+      availH = Math.max(140, H - anchorY - bottomPad);
+
+  var fsAuto = clamp(Math.sqrt(usableW * availH / (2.025 * total)) * 0.95, 9, 26),
+      lineH, colW, ropeLen, perCol, it;
+  for (it = 0; it < 10; it++){
+    lineH = fsAuto * 1.35 * gapV; colW = fsAuto * 1.5 * gapV; ropeLen = lineH * 0.8;
+    perCol = Math.max(4, Math.floor((availH - ropeLen) / lineH));
+    if (countCols(segments, perCol) * colW <= usableW || fsAuto <= 9) break;
+    fsAuto = Math.max(9, fsAuto * 0.92);
+  }
+  var fs = clamp(fsAuto * zoomPct / 100, 7, 46);
+  lineH = fs * 1.35 * gapV;
+  colW = fs * 1.5 * gapV;
+  ropeLen = lineH * 0.8;
+  perCol = Math.max(4, Math.floor((availH - ropeLen) / lineH));
+  var maxCols = Math.max(1, Math.floor(usableW / colW)),
+      rad = fs * clamp(0.52 * gapV, 0.30, 0.52);
+
+  var colDefs = [], shown = 0;
+  outer:
+  for (var si = 0; si < segments.length; si++){
+    var seg = segments[si];
+    if (!seg.length){
+      if (colDefs.length < maxCols) colDefs.push(null);
+      continue;
+    }
+    for (var s0 = 0; s0 < seg.length; s0 += perCol){
+      if (colDefs.length >= maxCols) break outer;
+      var chunk = seg.slice(s0, s0 + perCol);
+      colDefs.push(chunk);
+      shown += chunk.length;
+    }
+  }
+
+  var comp = Composite.create(),
+      columns = [], beads = [],
+      colCount = colDefs.length,
+      xRight = W / 2 + (colCount - 1) * colW / 2;
+
+  function addC(a,b,len,st,da){
+    var cc = Constraint.create({ bodyA:a, bodyB:b, length:len, stiffness:st, damping:da });
+    Composite.add(comp, cc);
+  }
+
+  colDefs.forEach(function(def, ci){
+    var x = xRight - ci * colW;
+    if (!def){ columns.push(null); return; }
+    var colBeads = [],
+        colAmp = 0.75 + Math.random() * 0.7,
+        colDrift = (Math.random() - 0.5) * 0.8;
+    def.forEach(function(ch, r){
+      var yRest = anchorY + ropeLen + r * lineH,
+          body = Bodies.circle(
+            x + (Math.random() - 0.5) * 1.5,
+            yRest - (24 + Math.random() * 22),
+            rad,
+            { friction:0.05, frictionAir:0.045, restitution:0.05, density:0.0012, inertia:Infinity }
+          );
+      Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.03);
+      var bead = {
+        body:body, ch:ch, rad:rad,
+        a:0.78 + Math.random() * 0.22,
+        col:ci, row:r,
+        ph1: ci * 0.90 + colDrift + (Math.random() - 0.5) * 0.25,
+        ph2: ci * 1.25 + r * 0.50 + (Math.random() - 0.5) * 0.50,
+        ph3: ci * 2.40 + r * 0.90 + (Math.random() - 0.5) * 1.20,
+        amp:colAmp
+      };
+      beads.push(bead); colBeads.push(bead);
+    });
+    var col = { x:x, beads:colBeads, hook:Bodies.circle(x, anchorY, 1.5, { isStatic:true }) };
+    columns.push(col);
+    colBeads.forEach(function(b, r){
+      if (r === 0) addC(col.hook, b.body, ropeLen, 0.85, 0.12);
+      else addC(colBeads[r-1].body, b.body, lineH, 0.85, 0.12);
+    });
+  });
+
+  for (var ci2 = 1; ci2 < columns.length; ci2++){
+    var a = columns[ci2], b2 = columns[ci2-1];
+    if (!a || !b2) continue;
+    var n = Math.min(a.beads.length, b2.beads.length);
+    for (var r2 = 0; r2 < n; r2++)
+      addC(a.beads[r2].body, b2.beads[r2].body, colW, 0.02, 0.06);
+  }
+
+  Composite.add(comp, beads.map(function(b){ return b.body; }));
+  Composite.add(comp, columns.filter(function(cc){ return cc; }).map(function(cc){ return cc.hook; }));
+  Composite.add(world, comp);
+
+  curtain = { comp:comp, beads:beads, columns:columns, fs:fs, anchorY:anchorY, lastBead:beads[beads.length-1] || null };
+  counter.textContent = (shown < total ? '…' : '') + shown + '／' + total;
+}
+
+/* ---------- 回正弹簧 ---------- */
+function upright(){
+  for (var i = 0; i < curtain.beads.length; i++){
+    var body = curtain.beads[i].body;
+    Body.setAngularVelocity(body, body.angularVelocity * 0.88 - body.angle * 0.035);
+  }
+}
+
+/* ---------- 微风 ---------- */
+var F1 = 0.55, F2 = 1.05, F3 = 1.85;
+function applySway(t){
+  swayLevel += ((swayOn ? 1 : 0) - swayLevel) * 0.03;
+  if (swayLevel < 0.001) return;
+  var gust = 0.70 + 0.30 * Math.sin(t * 0.16 + 1.7) * Math.sin(t * 0.09 + 0.4);
+  var K = 0.0005 * swayLevel * gust;
+  for (var i = 0; i < curtain.beads.length; i++){
+    var b = curtain.beads[i], body = b.body,
+        w = Math.sin(t * F1 + b.ph1) * 0.60 +
+            Math.sin(t * F2 + b.ph2) * 0.30 +
+            Math.sin(t * F3 + b.ph3) * 0.18,
+        flutter = Math.sin(t * (F2 * 1.31) + b.ph3) * 0.25;
+    Body.applyForce(body, body.position, {
+      x: body.mass * K * w * b.amp,
+      y: body.mass * K * flutter * b.amp
+    });
+  }
+}
+
+/* ---------- 字符墨迹贴图 ---------- */
+function charSprite(ch, fs){
+  var key = ch + '@' + (Math.round(fs * 2) / 2) + '@' + currentFont.id + '@' + (currentFont.weight || 400);
+  var s = spriteCache.get(key);
+  if (s) return s;
+  var size = Math.ceil(fs * 2.8);
+  s = document.createElement('canvas');
+  s.width = s.height = Math.ceil(size * DPR);
+  var g = s.getContext('2d');
+  g.scale(DPR, DPR);
+  g.font = fontCanvas(fs);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#2b2620';
+  g.fillText(ch, size / 2, size / 2 + fs * 0.06);
+  spriteCache.set(key, s);
+  return s;
+}
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x,y,w,h,r);
+  else ctx.rect(x,y,w,h);
+}
+
+/* ---------- 交互 ---------- */
+function getPoint(e){
+  var rect = canvas.getBoundingClientRect();
+  return { x:e.clientX - rect.left, y:e.clientY - rect.top };
+}
+function blast(p){
+  ripples.push({ x:p.x, y:p.y, t:performance.now() });
+  var R = 230;
+  curtain.beads.forEach(function(b){
+    var pos = b.body.position,
+        dx = pos.x - p.x, dy = pos.y - p.y,
+        d = Math.hypot(dx, dy);
+    if (d < R && d > 0.001){
+      var k = (1 - d / R) * 9;
+      Body.setVelocity(b.body, { x:b.body.velocity.x + dx/d*k, y:b.body.velocity.y + dy/d*k });
+    }
+  });
+}
+canvas.addEventListener('pointerdown', function(e){
+  var p = getPoint(e);
+  pointer.x = p.x; pointer.y = p.y; pointer.over = true;
+  pointer.down = true; pointer.moved = false; pointer.downX = p.x; pointer.downY = p.y;
+  var best = null, bd = Infinity;
+  curtain.beads.forEach(function(b){
+    var d = Math.hypot(b.body.position.x - p.x, b.body.position.y - p.y);
+    if (d < Math.max(b.rad * 2.2, 24) && d < bd){ bd = d; best = b; }
+  });
+  if (best){
+    var grabber = Bodies.circle(p.x, p.y, 1, { isStatic:true }),
+        cons = Constraint.create({ bodyA:best.body, bodyB:grabber, length:0, stiffness:0.22, damping:0.12 });
+    grab = { bead:best, grabber:grabber, cons:cons };
+    Composite.add(world, [grabber, cons]);
+    canvas.setPointerCapture(e.pointerId);
+  }
+});
+canvas.addEventListener('pointermove', function(e){
+  var p = getPoint(e);
+  pointer.x = p.x; pointer.y = p.y; pointer.over = true;
+  if (grab.grabber) Body.setPosition(grab.grabber, p);
+  if (pointer.down && Math.hypot(p.x - pointer.downX, p.y - pointer.downY) > 8) pointer.moved = true;
+});
+function endPointer(e){
+  if (grab.cons) releaseGrab();
+  else if (pointer.down && !pointer.moved) blast(getPoint(e));
+  pointer.down = false;
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerleave', function(){
+  if (!grab.grabber){ pointer.over = false; pointer.x = -9999; pointer.y = -9999; }
+});
+
+function applyHover(){
+  if (!pointer.over || grab.bead || pointer.x < -100) return;
+  var R = clamp((curtain.fs || 20) * 4, 60, 130);
+  curtain.beads.forEach(function(b){
+    var pos = b.body.position,
+        dx = pos.x - pointer.x, dy = pos.y - pointer.y,
+        d2 = dx*dx + dy*dy;
+    if (d2 < R*R){
+      var d = Math.sqrt(d2) || 1, f = 1 - d/R,
+          s = f * f * 0.0012 * b.body.mass;
+      Body.applyForce(b.body, pos, { x:dx/d*s, y:dy/d*s });
+    }
+  });
+}
+
+/* ---------- 渲染 ---------- */
+function draw(now){
+  ctx.clearRect(0, 0, W, H);
+
+  if (!curtain.beads.length){
+    ctx.font = fontCanvas(15);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(70,60,45,0.4)';
+    ctx.fillText('输入文字，垂落成帘', W / 2, H * 0.6);
+  }
+
+  if (curtain.columns.length){
+    ctx.strokeStyle = 'rgba(75,62,45,0.20)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    curtain.columns.forEach(function(col){
+      if (!col) return;
+      ctx.moveTo(col.x, curtain.anchorY);
+      col.beads.forEach(function(b){ ctx.lineTo(b.body.position.x, b.body.position.y); });
+    });
+    ctx.stroke();
+  }
+
+  var fs = curtain.fs;
+  if (fs){
+    curtain.beads.forEach(function(b){
+      var p = b.body.position,
+          sp = charSprite(b.ch, fs),
+          ss = sp.width / DPR,
+          rot = clamp(b.body.angle, -0.3, 0.3) * 0.7 +
+                clamp(b.body.velocity.x * 0.022, -0.16, 0.16);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(rot);
+      ctx.globalAlpha = b.a;
+      ctx.drawImage(sp, -ss/2, -ss/2, ss, ss);
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+
+    if (fs >= 11 && curtain.lastBead){
+      var lp = curtain.lastBead.body.position,
+          s = fs * 1.6,
+          sy = Math.min(lp.y + fs * 1.9, H - 60);
+      ctx.save();
+      ctx.translate(lp.x, sy);
+      ctx.rotate(-0.05);
+      ctx.fillStyle = 'rgba(179,53,44,0.92)';
+      rr(-s/2, -s/2, s, s, s*0.12); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.font = fontCanvas(s*0.42);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('珠', 0, -s*0.24);
+      ctx.fillText('帘', 0, s*0.26);
+      ctx.restore();
+    }
+  }
+
+  for (var i = ripples.length - 1; i >= 0; i--){
+    var rp = ripples[i], t = (now - rp.t) / 700;
+    if (t >= 1){ ripples.splice(i, 1); continue; }
+    var e = 1 - Math.pow(1 - t, 3);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(60,50,38,' + ((1-t)*0.35).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(rp.x, rp.y, e*230, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(179,53,44,' + ((1-t)*0.30).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(rp.x, rp.y, e*150, 0, 7); ctx.stroke();
+  }
+
+  if (grab.bead){
+    var gp = grab.bead.body.position;
+    ctx.strokeStyle = 'rgba(179,53,44,0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pointer.x, pointer.y); ctx.lineTo(gp.x, gp.y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(43,38,32,0.8)';
+    ctx.beginPath(); ctx.arc(gp.x, gp.y, grab.bead.rad * 1.7, 0, 7); ctx.stroke();
+  } else if (pointer.over && pointer.x > -100){
+    ctx.strokeStyle = 'rgba(43,38,32,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(pointer.x, pointer.y, pointer.down ? 9 : 12, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(179,53,44,0.8)';
+    ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 1.6, 0, 7); ctx.fill();
+  }
+}
+
+/* ---------- 主循环 ---------- */
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt = now - last; last = now;
+  if (dt > 100) dt = 100;
+  acc += dt;
+  applyHover();
+  while (acc >= STEP){
+    simT += STEP / 1000;
+    applySway(simT);
+    upright();
+    Engine.update(engine, STEP);
+    acc -= STEP;
+  }
+  draw(now);
+}
+
+/* ---------- 输入 / 清空 / 微风 / 响应式 ---------- */
+function syncClear(){
+  clearBtn.classList.toggle('hide', input.value.length === 0);
+}
+function syncSway(){
+  swayToggle.classList.toggle('on', swayOn);
+  swayToggle.setAttribute('aria-pressed', String(swayOn));
+}
+swayToggle.addEventListener('click', function(){
+  swayOn = !swayOn;
+  syncSway();
+});
+
+var debTimer = null;
+input.addEventListener('input', function(){
+  syncClear();
+  autoGrow();
+  clearTimeout(debTimer);
+  debTimer = setTimeout(function(){ buildCurtain(input.value); }, 220);
+});
+input.addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){
+    e.preventDefault();
+    clearTimeout(debTimer);
+    buildCurtain(input.value);
+    input.blur();
+  }
+});
+clearBtn.addEventListener('click', function(){
+  input.value = '';
+  syncClear();
+  autoGrow();
+  buildCurtain('');
+  input.focus();
+});
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape') setDrawer(false);
+});
+var rzTimer = null;
+window.addEventListener('resize', function(){
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(function(){
+    setupSize(); measurePav(); buildWalls(); autoGrow(); buildCurtain(input.value);
+  }, 180);
+});
+
+if (document.fonts && document.fonts.ready){
+  document.fonts.ready.then(function(){ spriteCache.clear(); });
+}
+
+/* ---------- 启动 ---------- */
+setupSize();
+measurePav();
+buildWalls();
+syncClear();
+syncSway();
+setZoom(100, false);
+setGap(100, false);
+applyFontStyle(currentFont);
+autoGrow();
+buildCurtain(input.value);
+wakeHandle();
+requestAnimationFrame(function(t){ last = t; frame(t); });
+})();
+</script>
+</body>
+</html>
