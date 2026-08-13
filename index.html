@@ -41,24 +41,24 @@
   }
   #stage{position:fixed;inset:0;z-index:2;cursor:none;touch-action:none}
 
-  /* ---------- 顶部宫廷殿宇 ---------- */
+  /* ---------- 顶部宫廷殿宇：全宽铺满，天空左右贯通 ---------- */
   #pavWrap{
-    position:fixed;top:0;left:50%;transform:translateX(-50%);
-    z-index:2;pointer-events:none;
-    width:min(94vw, 980px);
-    aspect-ratio: 3 / 1;
+    position:fixed;top:0;left:0;right:0;z-index:2;pointer-events:none;
+    width:100%;
+    height:clamp(150px, 32vh, 360px);
+    overflow:hidden;
     -webkit-mask-image:linear-gradient(to bottom, #000 80%, transparent 99%);
     mask-image:linear-gradient(to bottom, #000 80%, transparent 99%);
     animation:pavIn 1.1s ease-out both;
   }
   @keyframes pavIn{
-    from{opacity:0;transform:translateX(-50%) translateY(-10px)}
-    to{opacity:1;transform:translateX(-50%) translateY(0)}
+    from{opacity:0;transform:translateY(-10px)}
+    to{opacity:1;transform:translateY(0)}
   }
-  #pavSvg{position:absolute;left:0;bottom:0;width:100%;height:auto}
+  #pavSvg{position:absolute;inset:0;width:100%;height:100%}
   #pavImg{
     position:absolute;inset:0;width:100%;height:100%;
-    object-fit:cover;object-position:50% 46%;
+    object-fit:cover;object-position:50% 58%;
     opacity:0;transition:opacity .9s ease;
   }
   #pavImg.on{opacity:1}
@@ -222,17 +222,27 @@
   #swayToggle.on .track::after,#threadToggle.on .track::after{left:16px;background:var(--seal)}
 
   /* ---------- 导出按钮 ---------- */
-  #saveBtn{
-    cursor:pointer;align-self:stretch;
+  .export-row{display:flex;gap:8px}
+  #saveBtn,#videoBtn{
+    cursor:pointer;flex:1;
     border:1px solid rgba(179,53,44,.5);
     background:rgba(179,53,44,.08);
     color:rgba(179,53,44,.9);
-    font:400 12px/1 var(--font-main);letter-spacing:.3em;
-    padding:9px 10px;border-radius:6px;
+    font:400 12px/1 var(--font-main);letter-spacing:.24em;
+    padding:9px 6px;border-radius:6px;
     transition:background-color .25s, color .25s, opacity .25s;
+    white-space:nowrap;
   }
-  #saveBtn:hover{background:rgba(179,53,44,.16)}
-  #saveBtn:disabled{opacity:.55;cursor:default}
+  #saveBtn:hover,#videoBtn:hover{background:rgba(179,53,44,.16)}
+  #saveBtn:disabled,#videoBtn:disabled{opacity:.55;cursor:default}
+  #videoBtn.rec{
+    background:rgba(179,53,44,.92);color:#fff;border-color:transparent;
+    animation:recPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes recPulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(179,53,44,.45)}
+    50%{box-shadow:0 0 0 6px rgba(179,53,44,0)}
+  }
 
   .hints{
     margin-top:auto;
@@ -240,15 +250,15 @@
     letter-spacing:.18em;line-height:2;
   }
 
-  /* ---------- 保存预览层 ---------- */
-  #saveOverlay{
+  /* ---------- 预览层 ---------- */
+  #saveOverlay,#videoOverlay{
     position:fixed;inset:0;z-index:30;
     background:rgba(20,18,14,.78);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     display:flex;align-items:center;justify-content:center;
     padding:20px;
   }
-  #saveOverlay[hidden]{display:none}
+  #saveOverlay[hidden],#videoOverlay[hidden]{display:none}
   .save-box{
     display:flex;flex-direction:column;align-items:center;gap:12px;
     max-width:min(92vw, 620px);
@@ -264,22 +274,28 @@
     -webkit-user-select:text;user-select:text;
     -webkit-touch-callout:default;
   }
+  #saveVideo{
+    max-width:100%;max-height:56vh;
+    border-radius:6px;background:#000;
+    box-shadow:0 14px 44px rgba(0,0,0,.5);
+  }
   .save-actions{display:flex;gap:12px}
   .save-actions button{
     cursor:pointer;border-radius:6px;
     font:400 12px/1 var(--font-main);letter-spacing:.2em;
     padding:10px 20px;
   }
-  #dlBtn{border:1px solid rgba(179,53,44,.8);background:rgba(179,53,44,.92);color:#fff}
-  #closeSave{border:1px solid rgba(250,248,242,.4);background:transparent;color:rgba(250,248,242,.85)}
+  #dlBtn,#vdlBtn{border:1px solid rgba(179,53,44,.8);background:rgba(179,53,44,.92);color:#fff}
+  #closeSave,#vcloseBtn{border:1px solid rgba(250,248,242,.4);background:transparent;color:rgba(250,248,242,.85)}
 </style>
 </head>
 <body>
 <canvas id="stage"></canvas>
 
-<!-- 顶部殿宇：照片为主，内联 SVG 兜底 -->
+<!-- 顶部殿宇：全宽横幅，照片为主，内联 SVG 兜底 -->
 <div id="pavWrap" aria-hidden="true">
-  <svg id="pavSvg" viewBox="0 0 1000 262" xmlns="http://www.w3.org/2000/svg">
+  <svg id="pavSvg" viewBox="0 0 1000 262" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="1000" height="262" fill="#a8c4d8"/>
     <rect x="0" y="176" width="112" height="64" fill="#8c4034"/>
     <rect x="888" y="176" width="112" height="64" fill="#8c4034"/>
     <path d="M 0 150 C 40 156, 80 164, 118 172 C 128 174, 136 172, 140 166 C 100 182, 50 186, 0 186 Z" fill="#46505c"/>
@@ -378,13 +394,16 @@
 
   <section class="d-sec">
     <div class="d-label">导出</div>
-    <button id="saveBtn" type="button">保存图片</button>
+    <div class="export-row">
+      <button id="saveBtn" type="button">保存图片</button>
+      <button id="videoBtn" type="button">保存视频</button>
+    </div>
   </section>
 
-  <p class="hints">回车换列 · 拖拽字符 · 拂过生波<br/>点击空白起涟漪 · Esc 收起抽屉<br/>保存：弹窗内"下载"或长按图片<br/>存储/相册权限由浏览器系统自行询问</p>
+  <p class="hints">回车换列 · 拖拽字符 · 拂过生波<br/>点击空白起涟漪 · Esc 收起抽屉 / 停止录制<br/>视频：点"保存视频"开始，再点停止（≤30秒）<br/>存储/相册权限由浏览器系统自行询问</p>
 </aside>
 
-<!-- 保存预览层 -->
+<!-- 图片预览层 -->
 <div id="saveOverlay" hidden>
   <div class="save-box">
     <p class="save-tip">点按"下载"，或长按图片选择"保存到相册 / 文件"<br/>（权限提示由浏览器与系统发出）</p>
@@ -392,6 +411,18 @@
     <div class="save-actions">
       <button id="dlBtn" type="button">下载</button>
       <button id="closeSave" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 视频预览层 -->
+<div id="videoOverlay" hidden>
+  <div class="save-box">
+    <p class="save-tip">动态视频已生成，可预览播放<br/>点按"下载"保存（格式随浏览器：WebM / MP4）</p>
+    <video id="saveVideo" controls loop muted playsinline></video>
+    <div class="save-actions">
+      <button id="vdlBtn" type="button">下载</button>
+      <button id="vcloseBtn" type="button">关闭</button>
     </div>
   </div>
 </div>
@@ -469,7 +500,7 @@ function injectAllFontCss(onReady){
   });
 }
 
-/* ---------- 字体下载进度：全部并行、实时刷新 ---------- */
+/* ---------- 字体下载进度 ---------- */
 var BG_SAMPLE = 24, FULL_SAMPLE = 240;
 var fontProg = {}, preloadDone = {}, preloadStarted = {};
 
@@ -536,7 +567,8 @@ function autoPreloadAll(){
   });
 }
 
-var PAV_URL = 'https://image.qwenlm.ai/public_source/7160f685-87e2-4377-ab2a-635263a1754b/1b47780dc-b3ac-4989-b9f1-500a0e93b111.png';
+/* 全宽横幅殿宇图：天空左右贯通 */
+var PAV_URL = 'https://image.qwenlm.ai/public_source/51f52a6f-57b3-4f2b-9d89-2ef8d89ed5f1/17da3fda5-0059-4538-874b-bc50bc74246c.png';
 
 var canvas = document.getElementById('stage'),
     ctx = canvas.getContext('2d'),
@@ -544,10 +576,15 @@ var canvas = document.getElementById('stage'),
     counter = document.getElementById('counter'),
     clearBtn = document.getElementById('clearBtn'),
     saveBtn = document.getElementById('saveBtn'),
+    videoBtn = document.getElementById('videoBtn'),
     saveOverlay = document.getElementById('saveOverlay'),
     saveImg = document.getElementById('saveImg'),
     dlBtn = document.getElementById('dlBtn'),
     closeSave = document.getElementById('closeSave'),
+    videoOverlay = document.getElementById('videoOverlay'),
+    saveVideo = document.getElementById('saveVideo'),
+    vdlBtn = document.getElementById('vdlBtn'),
+    vcloseBtn = document.getElementById('vcloseBtn'),
     swayToggle = document.getElementById('swayToggle'),
     threadToggle = document.getElementById('threadToggle'),
     zoomInBtn = document.getElementById('zoomIn'),
@@ -596,7 +633,7 @@ pavImg.onload = function(){ pavImg.classList.add('on'); };
 pavImg.onerror = function(){ pavImg.style.display = 'none'; };
 pavImg.src = PAV_URL;
 
-/* 导出专用 CORS 副本：避免跨域污染画布 */
+/* 导出/录制专用 CORS 副本，避免跨域污染画布 */
 var pavCors = new Image(), pavCorsOk = false;
 pavCors.crossOrigin = 'anonymous';
 pavCors.onload = function(){ pavCorsOk = true; };
@@ -609,49 +646,81 @@ function measurePav(){
 }
 function handleHidden(){ return document.body.classList.contains('handle-hide'); }
 
-/* ---------- 合成导出图 ----------
-   殿宇层严格复刻屏幕显示：
-   使用 #pavWrap 实际矩形 + object-fit:cover 裁切（object-position 50% 46%）
-   + 底部淡出，保证导出与屏显完全一致。 */
+/* ---------- 场景分层绘制（全宽殿宇，与屏幕一致） ---------- */
+function drawPaper(g){
+  var bg = g.createRadialGradient(W*0.5, H*0.45, 0, W*0.5, H*0.5, Math.max(W, H));
+  bg.addColorStop(0, '#f4f1ea');
+  bg.addColorStop(0.65, '#edeae1');
+  bg.addColorStop(1, '#e0dccf');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+}
+function drawVignette(g){
+  var vg = g.createRadialGradient(W/2, H*0.45, Math.min(W,H)*0.4, W/2, H*0.5, Math.max(W,H)*0.78);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(70,58,38,0.10)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+/* 在"透明"上下文 tg 上绘制全宽殿宇并做底部淡出 */
+function drawPavLayer(tg, done){
+  var wr = pavWrap.getBoundingClientRect(),
+      dx = wr.left, dy = wr.top, dw = wr.width, dh = wr.height;
+  function fade(){
+    tg.globalCompositeOperation = 'destination-out';
+    var fg = tg.createLinearGradient(0, dy + dh - 48, 0, dy + dh + 2);
+    fg.addColorStop(0, 'rgba(0,0,0,0)');
+    fg.addColorStop(1, 'rgba(0,0,0,1)');
+    tg.fillStyle = fg;
+    tg.fillRect(dx - 2, dy + dh - 48, dw + 4, 52);
+    tg.globalCompositeOperation = 'source-over';
+  }
+  /* 照片：cover 裁切（与 CSS object-position 50% 58% 一致），天空铺满全宽 */
+  function cover(img){
+    tg.save();
+    tg.beginPath(); tg.rect(dx, dy, dw, dh); tg.clip();
+    var iw = img.naturalWidth, ih = img.naturalHeight,
+        scale = Math.max(dw / iw, dh / ih),
+        sw = iw * scale, sh = ih * scale,
+        ox = dx + (dw - sw) * 0.5,
+        oy = dy + (dh - sh) * 0.58;
+    tg.drawImage(img, ox, oy, sw, sh);
+    tg.restore();
+    fade(); done();
+  }
+  /* SVG 兜底：同样 cover 铺满 */
+  function svg(){
+    var str = new XMLSerializer().serializeToString(pavSvg);
+    var img = new Image();
+    img.onload = function(){
+      var scale = Math.max(dw / 1000, dh / 262),
+          sw = 1000 * scale, sh = 262 * scale,
+          ox = dx + (dw - sw) * 0.5,
+          oy = dy + dh - sh;
+      tg.drawImage(img, ox, oy, sw, sh);
+      fade(); done();
+    };
+    img.onerror = function(){ done(); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+  }
+  if (pavCorsOk && pavCors.complete && pavCors.naturalWidth) cover(pavCors);
+  else svg();
+}
+
+/* ---------- 保存图片 ---------- */
 function composeImage(cb){
   try{
     var ex = document.createElement('canvas');
     ex.width = canvas.width; ex.height = canvas.height;
     var g = ex.getContext('2d');
     g.scale(DPR, DPR);
-
-    var bg = g.createRadialGradient(W*0.5, H*0.45, 0, W*0.5, H*0.5, Math.max(W, H));
-    bg.addColorStop(0, '#f4f1ea');
-    bg.addColorStop(0.65, '#edeae1');
-    bg.addColorStop(1, '#e0dccf');
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
-
-    /* 与屏幕一致的殿宇矩形 */
-    var wr = pavWrap.getBoundingClientRect(),
-        dx = wr.left, dy = wr.top, dw = wr.width, dh = wr.height;
-
+    drawPaper(g);
     var t = document.createElement('canvas');
     t.width = ex.width; t.height = ex.height;
     var tg = t.getContext('2d');
     tg.scale(DPR, DPR);
-
-    function fade(){
-      tg.globalCompositeOperation = 'destination-out';
-      var fg = tg.createLinearGradient(0, dy + dh - 48, 0, dy + dh + 2);
-      fg.addColorStop(0, 'rgba(0,0,0,0)');
-      fg.addColorStop(1, 'rgba(0,0,0,1)');
-      tg.fillStyle = fg;
-      tg.fillRect(dx - 2, dy + dh - 48, dw + 4, 52);
-      tg.globalCompositeOperation = 'source-over';
-    }
-    function finish(){
+    drawPavLayer(tg, function(){
       g.drawImage(t, 0, 0, W, H);
       g.drawImage(canvas, 0, 0, W, H);
-      var vg = g.createRadialGradient(W/2, H*0.45, Math.min(W,H)*0.4, W/2, H*0.5, Math.max(W,H)*0.78);
-      vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, 'rgba(70,58,38,0.10)');
-      g.fillStyle = vg; g.fillRect(0, 0, W, H);
-
+      drawVignette(g);
       var dataURL;
       try { dataURL = ex.toDataURL('image/png'); }
       catch(e){ cb && cb(null); return; }
@@ -660,51 +729,11 @@ function composeImage(cb){
       } else {
         cb && cb({ blob:null, dataURL:dataURL });
       }
-    }
-
-    /* 照片：cover 裁切，位置 50% 46%，与 CSS 完全一致 */
-    function drawPhotoCover(img){
-      tg.save();
-      tg.beginPath();
-      tg.rect(dx, dy, dw, dh);
-      tg.clip();
-      var iw = img.naturalWidth, ih = img.naturalHeight,
-          scale = Math.max(dw / iw, dh / ih),
-          sw = iw * scale, sh = ih * scale,
-          ox = dx + (dw - sw) * 0.5,
-          oy = dy + (dh - sh) * 0.46;
-      tg.drawImage(img, ox, oy, sw, sh);
-      tg.restore();
-      fade();
-      g.drawImage(t, 0, 0, W, H);
-      finish();
-    }
-    /* SVG 兜底：按屏幕布局贴在容器底部 */
-    function drawSvgPav(){
-      var str = new XMLSerializer().serializeToString(pavSvg);
-      var img = new Image();
-      img.onload = function(){
-        var svgH = dw * 262 / 1000;
-        tg.drawImage(img, dx, dy + dh - svgH, dw, svgH);
-        fade();
-        g.drawImage(t, 0, 0, W, H);
-        finish();
-      };
-      img.onerror = function(){ finish(); };
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
-    }
-
-    if (pavCorsOk && pavCors.complete && pavCors.naturalWidth){
-      drawPhotoCover(pavCors);
-    } else {
-      drawSvgPav();
-    }
+    });
   }catch(err){
     cb && cb(null);
   }
 }
-
-/* ---------- 保存预览层 ---------- */
 function openSaveOverlay(res){
   saveRes = res;
   saveImg.src = res.dataURL;
@@ -758,6 +787,140 @@ function fallbackDownload(){
 closeSave.addEventListener('click', closeSaveOverlay);
 saveOverlay.addEventListener('click', function(e){
   if (e.target === saveOverlay) closeSaveOverlay();
+});
+
+/* ---------- 保存视频 ---------- */
+var REC_MAX = 30;
+var rec = { active:false, recorder:null, chunks:[], mime:'', ext:'webm',
+            rc:null, rg:null, staticC:null, vig:null,
+            t0:0, tick:null, url:null };
+
+function pickMime(){
+  if (!window.MediaRecorder) return '';
+  var cands = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4;codecs=avc1.42E01E','video/mp4'];
+  for (var i = 0; i < cands.length; i++){
+    try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch(e){}
+  }
+  return '';
+}
+function startRecording(){
+  var mime = pickMime();
+  if (!mime || !canvas.captureStream){
+    var oldT = videoBtn.textContent;
+    videoBtn.textContent = '不支持录制';
+    setTimeout(function(){ videoBtn.textContent = oldT; }, 1600);
+    return;
+  }
+  var rs = Math.min(1, 1280 / canvas.width),
+      rw = Math.round(canvas.width * rs),
+      rh = Math.round(canvas.height * rs),
+      rDPR = DPR * rs;
+
+  rec.rc = document.createElement('canvas');
+  rec.rc.width = rw; rec.rc.height = rh;
+  rec.rg = rec.rc.getContext('2d');
+  rec.rg.setTransform(rDPR, 0, 0, rDPR, 0, 0);
+  rec.vig = rec.rg.createRadialGradient(W/2, H*0.45, Math.min(W,H)*0.4, W/2, H*0.5, Math.max(W,H)*0.78);
+  rec.vig.addColorStop(0, 'rgba(0,0,0,0)');
+  rec.vig.addColorStop(1, 'rgba(70,58,38,0.10)');
+
+  rec.staticC = document.createElement('canvas');
+  rec.staticC.width = rw; rec.staticC.height = rh;
+  var sg = rec.staticC.getContext('2d');
+  sg.setTransform(rDPR, 0, 0, rDPR, 0, 0);
+  drawPaper(sg);
+
+  var tmpC = document.createElement('canvas');
+  tmpC.width = rw; tmpC.height = rh;
+  var tg2 = tmpC.getContext('2d');
+  tg2.setTransform(rDPR, 0, 0, rDPR, 0, 0);
+
+  drawPavLayer(tg2, function(){
+    sg.drawImage(tmpC, 0, 0, W, H);
+
+    try{
+      var stream = rec.rc.captureStream(30);
+      rec.recorder = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:8000000 });
+    }catch(e){
+      return;
+    }
+    rec.mime = mime;
+    rec.ext = mime.indexOf('mp4') > -1 ? 'mp4' : 'webm';
+    rec.chunks = [];
+    rec.recorder.ondataavailable = function(e){ if (e.data && e.data.size) rec.chunks.push(e.data); };
+    rec.recorder.onstop = finishRecording;
+    rec.recorder.start(250);
+    rec.active = true;
+    rec.t0 = performance.now();
+    videoBtn.classList.add('rec');
+    videoBtn.textContent = '● 录制 0s（点停）';
+    rec.tick = setInterval(function(){
+      var s = Math.floor((performance.now() - rec.t0) / 1000);
+      videoBtn.textContent = '● 录制 ' + s + 's（点停）';
+      if (s >= REC_MAX) stopRecording();
+    }, 250);
+  });
+}
+function stopRecording(){
+  if (!rec.active) return;
+  rec.active = false;
+  clearInterval(rec.tick);
+  videoBtn.classList.remove('rec');
+  videoBtn.textContent = '保存视频';
+  if (rec.recorder && rec.recorder.state !== 'inactive'){
+    try { rec.recorder.stop(); } catch(e){}
+  }
+}
+function finishRecording(){
+  var blob = new Blob(rec.chunks, { type: rec.mime });
+  rec.chunks = [];
+  if (!blob.size) return;
+  if (rec.url) URL.revokeObjectURL(rec.url);
+  rec.url = URL.createObjectURL(blob);
+  saveVideo.src = rec.url;
+  videoOverlay.hidden = false;
+  saveVideo.play && saveVideo.play().catch(function(){});
+}
+videoBtn.addEventListener('click', function(){
+  if (rec.active) stopRecording();
+  else startRecording();
+});
+vdlBtn.addEventListener('click', function(){
+  if (!rec.url) return;
+  if (window.showSaveFilePicker){
+    fetch(rec.url).then(function(r){ return r.blob(); }).then(function(blob){
+      return showSaveFilePicker({
+        suggestedName: '文字珠帘.' + rec.ext,
+        types: [{ description: '视频', accept: { 'video/*': ['.' + rec.ext] } }]
+      }).then(function(handle){
+        return handle.createWritable().then(function(w){
+          return w.write(blob).then(function(){ return w.close(); });
+        });
+      });
+    }).catch(function(){ vFallback(); });
+  } else {
+    vFallback();
+  }
+});
+function vFallback(){
+  var a = document.createElement('a');
+  a.href = rec.url;
+  a.download = '文字珠帘.' + rec.ext;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+vcloseBtn.addEventListener('click', function(){
+  videoOverlay.hidden = true;
+  saveVideo.pause();
+  saveVideo.src = '';
+});
+videoOverlay.addEventListener('click', function(e){
+  if (e.target === videoOverlay){
+    videoOverlay.hidden = true;
+    saveVideo.pause();
+    saveVideo.src = '';
+  }
 });
 
 /* ---------- 抽屉 ---------- */
@@ -1241,6 +1404,16 @@ function draw(now){
   }
 }
 
+/* ---------- 录制合成帧 ---------- */
+function renderRecFrame(){
+  if (!rec.active || !rec.rg) return;
+  var rg = rec.rg;
+  rg.drawImage(rec.staticC, 0, 0, W, H);
+  rg.drawImage(canvas, 0, 0, W, H);
+  rg.fillStyle = rec.vig;
+  rg.fillRect(0, 0, W, H);
+}
+
 /* ---------- 主循环 ---------- */
 function frame(now){
   requestAnimationFrame(frame);
@@ -1256,6 +1429,7 @@ function frame(now){
     acc -= STEP;
   }
   draw(now);
+  renderRecFrame();
 }
 
 /* ---------- 输入 / 清空 / 开关 / 响应式 ---------- */
@@ -1303,7 +1477,9 @@ clearBtn.addEventListener('click', function(){
 });
 document.addEventListener('keydown', function(ev){
   if (ev.key === 'Escape'){
-    if (!saveOverlay.hidden) closeSaveOverlay();
+    if (rec.active) stopRecording();
+    else if (!videoOverlay.hidden){ videoOverlay.hidden = true; saveVideo.pause(); saveVideo.src=''; }
+    else if (!saveOverlay.hidden) closeSaveOverlay();
     else setDrawer(false);
   }
 });
@@ -1311,6 +1487,7 @@ var rzTimer = null;
 window.addEventListener('resize', function(){
   clearTimeout(rzTimer);
   rzTimer = setTimeout(function(){
+    if (rec.active) stopRecording();
     setupSize(); measurePav(); buildWalls(); autoGrow(); buildCurtain(input.value);
   }, 180);
 });
