@@ -198,28 +198,31 @@
   }
 
   /* ---------- 开关 ---------- */
-  #swayToggle,#threadToggle{
+  #swayToggle,#threadToggle,#sealToggle,#punctToggle{
     cursor:pointer;display:inline-flex;align-items:center;gap:9px;
     background:none;border:none;align-self:flex-start;
     color:rgba(70,60,45,.55);
     font:400 11px/1 var(--font-main);letter-spacing:.22em;
     padding:2px;transition:color .25s;
   }
-  #swayToggle:hover,#threadToggle:hover{color:rgba(70,60,45,.85)}
-  #swayToggle .track,#threadToggle .track{
+  #swayToggle:hover,#threadToggle:hover,#sealToggle:hover,#punctToggle:hover{color:rgba(70,60,45,.85)}
+  #swayToggle .track,#threadToggle .track,#sealToggle .track,#punctToggle .track{
     flex:none;width:30px;height:16px;border-radius:999px;position:relative;
     border:1px solid rgba(70,60,45,.4);
     transition:border-color .25s, background-color .25s;
   }
-  #swayToggle .track::after,#threadToggle .track::after{
+  #swayToggle .track::after,#threadToggle .track::after,
+  #sealToggle .track::after,#punctToggle .track::after{
     content:'';position:absolute;top:2px;left:2px;
     width:10px;height:10px;border-radius:50%;
     background:rgba(70,60,45,.45);
     transition:left .25s, background-color .25s;
   }
-  #swayToggle.on,#threadToggle.on{color:rgba(179,53,44,.85)}
-  #swayToggle.on .track,#threadToggle.on .track{border-color:rgba(179,53,44,.7);background:rgba(179,53,44,.12)}
-  #swayToggle.on .track::after,#threadToggle.on .track::after{left:16px;background:var(--seal)}
+  #swayToggle.on,#threadToggle.on,#sealToggle.on,#punctToggle.on{color:rgba(179,53,44,.85)}
+  #swayToggle.on .track,#threadToggle.on .track,
+  #sealToggle.on .track,#punctToggle.on .track{border-color:rgba(179,53,44,.7);background:rgba(179,53,44,.12)}
+  #swayToggle.on .track::after,#threadToggle.on .track::after,
+  #sealToggle.on .track::after,#punctToggle.on .track::after{left:16px;background:var(--seal)}
 
   /* ---------- 导出按钮 ---------- */
   .export-row{display:flex;gap:8px}
@@ -394,6 +397,12 @@
     <button id="threadToggle" type="button" aria-pressed="true" aria-label="帘线显隐开关">
       <span class="track"></span><span>帘线可见</span>
     </button>
+    <button id="punctToggle" type="button" aria-pressed="true" aria-label="标点旋转开关">
+      <span class="track"></span><span>标点旋转</span>
+    </button>
+    <button id="sealToggle" type="button" aria-pressed="true" aria-label="落款印章开关">
+      <span class="track"></span><span>落款印章</span>
+    </button>
     <button id="swayToggle" type="button" aria-pressed="true" aria-label="微风轻摆开关">
       <span class="track"></span><span>微风轻摆</span>
     </button>
@@ -509,6 +518,11 @@ function injectAllFontCss(onReady){
   });
 }
 
+/* ---------- 竖排标点旋转 ----------
+   横排标点（破折号、括号、省略号等）在竖排中顺时针旋转 90° 更合观感 */
+var PUNCT_ROT = '—–―─－−~～〜…‥【】〔〕［］()（）《》〈〉『』「」｛｝{}＜＞<>〈〉﹏';
+function isRotPunct(ch){ return PUNCT_ROT.indexOf(ch) > -1; }
+
 /* ---------- 字体下载进度 ---------- */
 var BG_SAMPLE = 24, FULL_SAMPLE = 240;
 var fontProg = {}, preloadDone = {}, preloadStarted = {};
@@ -598,6 +612,8 @@ var canvas = document.getElementById('stage'),
     convertTip = document.getElementById('convertTip'),
     swayToggle = document.getElementById('swayToggle'),
     threadToggle = document.getElementById('threadToggle'),
+    sealToggle = document.getElementById('sealToggle'),
+    punctToggle = document.getElementById('punctToggle'),
     zoomInBtn = document.getElementById('zoomIn'),
     zoomOutBtn = document.getElementById('zoomOut'),
     zoomRange = document.getElementById('zoomRange'),
@@ -635,6 +651,8 @@ var spriteCache = new Map();
 var swayOn = true;
 var swayLevel = 0;
 var showThreads = true;
+var showSeal = true;
+var rotatePunct = true;   /* 标点旋转开关，默认开启 */
 var zoomPct = 100;
 var gapPct = 100;
 var pavH = 0;
@@ -796,13 +814,12 @@ saveOverlay.addEventListener('click', function(e){
   if (e.target === saveOverlay) closeSaveOverlay();
 });
 
-/* ---------- 保存视频：优先 MP4；WebM 可一键转 MP4 ---------- */
+/* ---------- 保存视频 ---------- */
 var REC_MAX = 30;
 var rec = { active:false, recorder:null, chunks:[], mime:'', ext:'webm',
             rc:null, rg:null, staticC:null, vig:null,
             t0:0, tick:null, url:null, mp4Url:null };
 
-/* MP4 优先，兼容性最好（微信/手机相册）；不支持才回退 WebM */
 function pickMime(){
   if (!window.MediaRecorder) return '';
   var cands = ['video/mp4;codecs=avc1.42E01E','video/mp4',
@@ -813,7 +830,6 @@ function pickMime(){
   return '';
 }
 
-/* ffmpeg.wasm 按需加载（仅当需要 WebM→MP4 时） */
 var ffmpegPromise = null;
 function getFFmpeg(){
   if (ffmpegPromise) return ffmpegPromise;
@@ -940,7 +956,6 @@ function finishRecording(){
   rec.mp4Url = null;
   saveVideo.src = rec.url;
   videoOverlay.hidden = false;
-  /* WebM 时显示"转为 MP4"；MP4 则直接下载 */
   if (rec.ext === 'webm'){
     convertBtn.hidden = false;
     convertBtn.disabled = false;
@@ -1299,9 +1314,9 @@ function applySway(t){
   }
 }
 
-/* ---------- 字符墨迹贴图 ---------- */
-function charSprite(ch, fs){
-  var key = ch + '@' + (Math.round(fs * 2) / 2) + '@' + currentFont.id + '@' + (currentFont.weight || 400);
+/* ---------- 字符墨迹贴图（含标点旋转 90°） ---------- */
+function charSprite(ch, fs, rot90){
+  var key = ch + '@' + (Math.round(fs * 2) / 2) + '@' + currentFont.id + '@' + (currentFont.weight || 400) + (rot90 ? '@r' : '');
   var s = spriteCache.get(key);
   if (s) return s;
   var size = Math.ceil(fs * 2.8);
@@ -1312,7 +1327,9 @@ function charSprite(ch, fs){
   g.font = fontCanvas(fs);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#2b2620';
-  g.fillText(ch, size / 2, size / 2 + fs * 0.06);
+  g.translate(size / 2, size / 2);
+  if (rot90) g.rotate(Math.PI / 2);   /* 竖排标点顺时针旋转 90° */
+  g.fillText(ch, 0, fs * 0.06);
   spriteCache.set(key, s);
   return s;
 }
@@ -1423,7 +1440,8 @@ function draw(now){
   if (fs){
     curtain.beads.forEach(function(b){
       var p = b.body.position,
-          sp = charSprite(b.ch, fs),
+          rot90 = rotatePunct && isRotPunct(b.ch),
+          sp = charSprite(b.ch, fs, rot90),
           ss = sp.width / DPR,
           rot = clamp(b.body.angle, -0.3, 0.3) * 0.7 +
                 clamp(b.body.velocity.x * 0.022, -0.16, 0.16);
@@ -1436,7 +1454,8 @@ function draw(now){
     });
     ctx.globalAlpha = 1;
 
-    if (fs >= 11 && curtain.lastBead){
+    /* 落款印章（可关闭） */
+    if (showSeal && fs >= 11 && curtain.lastBead){
       var lp = curtain.lastBead.body.position,
           s = fs * 1.6,
           sy = Math.min(lp.y + fs * 1.9, H - 60);
@@ -1521,6 +1540,14 @@ function syncThreads(){
   threadToggle.classList.toggle('on', showThreads);
   threadToggle.setAttribute('aria-pressed', String(showThreads));
 }
+function syncSeal(){
+  sealToggle.classList.toggle('on', showSeal);
+  sealToggle.setAttribute('aria-pressed', String(showSeal));
+}
+function syncPunct(){
+  punctToggle.classList.toggle('on', rotatePunct);
+  punctToggle.setAttribute('aria-pressed', String(rotatePunct));
+}
 swayToggle.addEventListener('click', function(){
   swayOn = !swayOn;
   syncSway();
@@ -1528,6 +1555,14 @@ swayToggle.addEventListener('click', function(){
 threadToggle.addEventListener('click', function(){
   showThreads = !showThreads;
   syncThreads();
+});
+sealToggle.addEventListener('click', function(){
+  showSeal = !showSeal;
+  syncSeal();
+});
+punctToggle.addEventListener('click', function(){
+  rotatePunct = !rotatePunct;
+  syncPunct();
 });
 
 var debTimer = null;
@@ -1580,6 +1615,8 @@ buildWalls();
 syncClear();
 syncSway();
 syncThreads();
+syncSeal();
+syncPunct();
 setZoom(100, false);
 setGap(100, false);
 autoGrow();
