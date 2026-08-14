@@ -137,7 +137,8 @@
   .d-input textarea:focus{border-color:rgba(179,53,44,.6)}
   .d-input textarea::placeholder{color:rgba(70,60,45,.35)}
   .d-row{display:flex;align-items:center;justify-content:space-between}
-  #clearBtn{
+  .btn-group{display:flex;gap:8px}
+  #clearBtn,#restoreBtn{
     cursor:pointer;
     border:1px solid rgba(70,60,45,.35);background:transparent;
     color:rgba(70,60,45,.6);
@@ -145,8 +146,8 @@
     padding:5px 10px 5px 12px;border-radius:3px;
     transition:color .25s, border-color .25s, opacity .25s, transform .1s;
   }
-  #clearBtn:hover{border-color:rgba(179,53,44,.7);color:rgba(179,53,44,.9)}
-  #clearBtn:active{transform:scale(.94)}
+  #clearBtn:hover,#restoreBtn:hover{border-color:rgba(179,53,44,.7);color:rgba(179,53,44,.9)}
+  #clearBtn:active,#restoreBtn:active{transform:scale(.94)}
   #clearBtn.hide{opacity:0;pointer-events:none}
   #counter{font-size:11px;color:var(--ink-soft);letter-spacing:.06em;font-variant-numeric:tabular-nums}
 
@@ -364,7 +365,10 @@
       <textarea id="textInput" rows="1" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="输入文字，垂落成帘；回车另起一列…"></textarea>
     </div>
     <div class="d-row">
-      <button id="clearBtn" type="button" aria-label="清空">清空</button>
+      <div class="btn-group">
+        <button id="clearBtn" type="button" aria-label="清空">清空</button>
+        <button id="restoreBtn" type="button" aria-label="一键复原">复原</button>
+      </div>
       <span id="counter">0／0</span>
     </div>
   </section>
@@ -416,7 +420,7 @@
     </div>
   </section>
 
-  <p class="hints">回车换列 · 拖拽字符 · 拂过生波<br/>点击空白起涟漪 · Esc 收起抽屉 / 停止录制<br/>视频优先 MP4；仅支持 WebM 时可一键转 MP4<br/>存储/相册权限由浏览器系统自行询问</p>
+  <p class="hints">回车换列 · 拖拽字符 · 拂过生波<br/>点击空白起涟漪 · 「复原」/ R 键理顺纠缠<br/>Esc 收起抽屉 / 停止录制<br/>视频优先 MP4；仅支持 WebM 时可一键转 MP4</p>
 </aside>
 
 <!-- 图片预览层 -->
@@ -452,6 +456,11 @@
 var M = Matter,
     Engine = M.Engine, Bodies = M.Bodies, Body = M.Body,
     Composite = M.Composite, Constraint = M.Constraint;
+
+/* 碰撞分组：墙=1，珠=2。抓取时珠子只与墙碰撞（穿过其它珠，不卡）；
+   松手后延迟恢复碰撞，让帘线先把珠子拉回，避免弹跳挤压。 */
+var CAT_WALL = 0x0001, CAT_BEAD = 0x0002, MASK_NORMAL = CAT_WALL | CAT_BEAD;
+var GHOST_MS = 350;
 
 /* ---------- 字体库 ---------- */
 var FS = 'https://cdn.jsdelivr.net/npm/@fontsource/';
@@ -518,8 +527,7 @@ function injectAllFontCss(onReady){
   });
 }
 
-/* ---------- 竖排标点旋转 ----------
-   横排标点（破折号、括号、省略号等）在竖排中顺时针旋转 90° 更合观感 */
+/* ---------- 竖排标点旋转 ---------- */
 var PUNCT_ROT = '—–―─－−~～〜…‥【】〔〕［］()（）《》〈〉『』「」｛｝{}＜＞<>〈〉﹏';
 function isRotPunct(ch){ return PUNCT_ROT.indexOf(ch) > -1; }
 
@@ -597,6 +605,7 @@ var canvas = document.getElementById('stage'),
     input = document.getElementById('textInput'),
     counter = document.getElementById('counter'),
     clearBtn = document.getElementById('clearBtn'),
+    restoreBtn = document.getElementById('restoreBtn'),
     saveBtn = document.getElementById('saveBtn'),
     videoBtn = document.getElementById('videoBtn'),
     saveOverlay = document.getElementById('saveOverlay'),
@@ -652,7 +661,7 @@ var swayOn = true;
 var swayLevel = 0;
 var showThreads = true;
 var showSeal = true;
-var rotatePunct = true;   /* 标点旋转开关，默认开启 */
+var rotatePunct = true;
 var zoomPct = 100;
 var gapPct = 100;
 var pavH = 0;
@@ -1144,17 +1153,40 @@ function setupSize(){
 function buildWalls(){
   walls.forEach(function(w){ Composite.remove(world, w); });
   walls = [
-    Bodies.rectangle(W/2, H+90, W+600, 180, { isStatic:true, friction:0.08 }),
-    Bodies.rectangle(-90, H/2, 180, H*4, { isStatic:true }),
-    Bodies.rectangle(W+90, H/2, 180, H*4, { isStatic:true })
+    Bodies.rectangle(W/2, H+90, W+600, 180, { isStatic:true, friction:0.08, collisionFilter:{ category:CAT_WALL, mask:0xFFFFFFFF } }),
+    Bodies.rectangle(-90, H/2, 180, H*4, { isStatic:true, collisionFilter:{ category:CAT_WALL, mask:0xFFFFFFFF } }),
+    Bodies.rectangle(W+90, H/2, 180, H*4, { isStatic:true, collisionFilter:{ category:CAT_WALL, mask:0xFFFFFFFF } })
   ];
   Composite.add(world, walls);
+}
+
+/* ---------- 一键复原：把纠缠的字符理顺回原位 ---------- */
+function restoreCurtain(){
+  releaseGrab();
+  for (var i = 0; i < curtain.beads.length; i++){
+    var b = curtain.beads[i], body = b.body;
+    if (b._restoreT){ clearTimeout(b._restoreT); b._restoreT = null; }
+    body.collisionFilter.mask = MASK_NORMAL;
+    Body.setPosition(body, { x:b.restX, y:b.restY });
+    Body.setVelocity(body, { x:0, y:0 });
+    Body.setAngle(body, 0);
+    Body.setAngularVelocity(body, 0);
+  }
+  ripples.push({ x:W/2, y:H*0.5, t:performance.now() });  /* 复原提示涟漪 */
 }
 
 /* ---------- 珠帘构建 ---------- */
 function releaseGrab(){
   if (grab.cons) Composite.remove(world, grab.cons);
   if (grab.grabber) Composite.remove(world, grab.grabber);
+  if (grab.bead){
+    var b = grab.bead;
+    if (b._restoreT) clearTimeout(b._restoreT);
+    b._restoreT = setTimeout(function(){
+      b.body.collisionFilter.mask = MASK_NORMAL;
+      b._restoreT = null;
+    }, GHOST_MS);
+  }
   grab = { bead:null, grabber:null, cons:null };
 }
 
@@ -1208,7 +1240,7 @@ function buildCurtain(text){
   ropeLen = lineH * 0.8;
   perCol = Math.max(4, Math.floor((availH - ropeLen) / lineH));
   var maxCols = Math.max(1, Math.floor(usableW / colW)),
-      rad = fs * clamp(0.52 * gapV, 0.30, 0.52);
+      rad = fs * clamp(0.48 * gapV, 0.28, 0.48);
 
   var colDefs = [], shown = 0;
   outer:
@@ -1248,13 +1280,15 @@ function buildCurtain(text){
             x + (Math.random() - 0.5) * 1.5,
             yRest - (24 + Math.random() * 22),
             rad,
-            { friction:0.05, frictionAir:0.045, restitution:0.05, density:0.0012, inertia:Infinity }
+            { friction:0.05, frictionAir:0.045, restitution:0.05, density:0.0012, inertia:Infinity,
+              collisionFilter:{ category:CAT_BEAD, mask:MASK_NORMAL } }
           );
       Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.03);
       var bead = {
         body:body, ch:ch, rad:rad,
         a:0.78 + Math.random() * 0.22,
         col:ci, row:r,
+        restX:x, restY:yRest,   /* 记录原位，供一键复原 */
         ph1: ci * 0.90 + colDrift + (Math.random() - 0.5) * 0.25,
         ph2: ci * 1.25 + r * 0.50 + (Math.random() - 0.5) * 0.50,
         ph3: ci * 2.40 + r * 0.90 + (Math.random() - 0.5) * 1.20,
@@ -1262,7 +1296,7 @@ function buildCurtain(text){
       };
       beads.push(bead); colBeads.push(bead);
     });
-    var col = { x:x, beads:colBeads, hook:Bodies.circle(x, anchorY, 1.5, { isStatic:true }) };
+    var col = { x:x, beads:colBeads, hook:Bodies.circle(x, anchorY, 1.5, { isStatic:true, collisionFilter:{ category:CAT_WALL, mask:0xFFFFFFFF } }) };
     columns.push(col);
     colBeads.forEach(function(b, r){
       if (r === 0) addC(col.hook, b.body, ropeLen, 0.85, 0.12);
@@ -1328,7 +1362,7 @@ function charSprite(ch, fs, rot90){
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#2b2620';
   g.translate(size / 2, size / 2);
-  if (rot90) g.rotate(Math.PI / 2);   /* 竖排标点顺时针旋转 90° */
+  if (rot90) g.rotate(Math.PI / 2);
   g.fillText(ch, 0, fs * 0.06);
   spriteCache.set(key, s);
   return s;
@@ -1374,8 +1408,10 @@ canvas.addEventListener('pointerdown', function(e){
     if (d < Math.max(b.rad * 2.2, 24) && d < bd){ bd = d; best = b; }
   });
   if (best){
+    if (best._restoreT){ clearTimeout(best._restoreT); best._restoreT = null; }
+    best.body.collisionFilter.mask = CAT_WALL;
     var grabber = Bodies.circle(p.x, p.y, 1, { isStatic:true }),
-        cons = Constraint.create({ bodyA:best.body, bodyB:grabber, length:0, stiffness:0.22, damping:0.12 });
+        cons = Constraint.create({ bodyA:best.body, bodyB:grabber, length:0, stiffness:0.35, damping:0.12 });
     grab = { bead:best, grabber:grabber, cons:cons };
     Composite.add(world, [grabber, cons]);
     canvas.setPointerCapture(e.pointerId);
@@ -1407,7 +1443,7 @@ function applyHover(){
         d2 = dx*dx + dy*dy;
     if (d2 < R*R){
       var d = Math.sqrt(d2) || 1, f = 1 - d/R,
-          s = f * f * 0.0012 * b.body.mass;
+          s = f * f * 0.0010 * b.body.mass;
       Body.applyForce(b.body, pos, { x:dx/d*s, y:dy/d*s });
     }
   });
@@ -1528,7 +1564,7 @@ function frame(now){
   renderRecFrame();
 }
 
-/* ---------- 输入 / 清空 / 开关 / 响应式 ---------- */
+/* ---------- 输入 / 清空 / 复原 / 开关 / 响应式 ---------- */
 function syncClear(){
   clearBtn.classList.toggle('hide', input.value.length === 0);
 }
@@ -1564,6 +1600,7 @@ punctToggle.addEventListener('click', function(){
   rotatePunct = !rotatePunct;
   syncPunct();
 });
+restoreBtn.addEventListener('click', restoreCurtain);
 
 var debTimer = null;
 input.addEventListener('input', function(){
@@ -1593,6 +1630,8 @@ document.addEventListener('keydown', function(ev){
     else if (!videoOverlay.hidden){ videoOverlay.hidden = true; saveVideo.pause(); saveVideo.src=''; }
     else if (!saveOverlay.hidden) closeSaveOverlay();
     else setDrawer(false);
+  } else if ((ev.key === 'r' || ev.key === 'R') && document.activeElement !== input){
+    restoreCurtain();   /* 快捷键：一键复原 */
   }
 });
 var rzTimer = null;
